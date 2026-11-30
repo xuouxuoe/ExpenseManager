@@ -1,5 +1,9 @@
 # Handover
 
+## Push request — 2026-11-30
+
+ผู้ใช้ระบุให้pushทั้งApps ScriptและGitHub. กำลังรวมbaselineงานAI/คู่มือ10ไฟล์ที่ค้าง (เคยระบุไว้ด้านล่าง) เข้าcommitหลังreviewและtests345PASS เพื่อให้GitHubตรงกับruntime42ไฟล์. ใช้branchfeature/line-rich-menu-enhancement ไม่mergemain/forcepush/Productiondeploy. ข้อความuncommittedbaselineด้านล่างเป็นประวัติ ต้องดูผลpushล่าสุดและgitstatusก่อนรับช่วง
+
 ## User acceptance — 2026-11-30 17:55 Asia/Bangkok
 
 ผู้ใช้ตอบ “ตรงแล้ว” หลังคำแนะนำส่งข้อความใหม่ ตรวจร่าง ยืนยันและค้นหาtransactionIDในTEST. ปิดISSUE-008/009ตามรายงานผู้ใช้ (USER_REPORTED) ไม่ต้องถามinput/output/ไฟล์หรือขอทดสอบกรณีนี้ซ้ำ. ไม่มีruntimechangeหรือpushเพิ่มเติมรอบรับผลนี้; ไม่อ้างว่าagentเห็นSheetจริงหรือทดสอบnativeA/B/C/concurrencyครบ. P6-T2รวมยังTESTINGตามchecklistที่เหลือ; ข้อความรอmobileverificationในบันทึกก่อนหน้าเป็นประวัติและถูกแทนด้วยผลนี้

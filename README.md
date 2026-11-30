@@ -4,7 +4,9 @@
 
 - ข้อกำหนดโครงการ: [AGENTS.md](AGENTS.md)
 - เอกสารออกแบบ: [docs/](docs/) — database-schema, business-rules, system-architecture, development-plan, test-plan
-- สถานะ: ปิด Phase 5 และ Phase 6 แล้ว (2026-11-26) ผ่านเทสต์ในเครื่อง 143/143 และทดสอบบน `/dev` ด้วยฐาน TEST; ยังไม่ deploy เป็น Production (ดู docs/development-plan.md และ docs/test-plan.md)
+- สถานะ ณ 2026-11-30: ระบบหลัก งบประมาณ LINE/Telegram, AI หลาย provider/โควตา และ LINE Rich Menu A/B/C มีโค้ดแล้ว; `npm test` ผ่าน 345/345 กรณี (Google services จำลอง) โค้ด HEAD บน Apps Script ตรวจเทียบครบ 42 ไฟล์ ผู้ใช้ยืนยันว่ากรณีข้อมูล Confirm/Sheet ตรงกันหลังแพตช์บน TEST แล้ว; การทดสอบ native LINE ทุกเส้นทาง/schema/concurrency/quota บน Google ยังไม่ครบ และยังไม่ได้อัปเดต Production Deployment ด้วยงาน LINE รุ่นนี้ ดู [สถานะล่าสุด](docs/PROGRESS.md) และ [ผลทดสอบ](docs/TEST_REPORT.md)
+
+คู่มือ LINE Rich Menu A/B/C และจุดดูโค้ด: [USER_GUIDE.md](docs/USER_GUIDE.md) · เอกสารรับช่วงงาน: [HANDOVER.md](docs/HANDOVER.md) · [คู่มือระบบ Word ภาษาไทย](docs/ExpenseManager_System_Guide_TH.docx) เป็นคู่มือระบบจากงานก่อน Rich Menu รุ่นล่าสุด ให้ใช้ USER_GUIDE สำหรับฟังก์ชันใหม่
 
 ## โครงสร้างไฟล์ runtime (Phase 1)
 

@@ -381,8 +381,8 @@ function api_chatgptLogout() {
   return handleApi_(function (actor) { return ChatGptAuth.logout(actor); });
 }
 
-function api_testAiSettings() {
-  return handleApi_(function (actor) { return AiSettings.test(actor); });
+function api_testAiSettings(profileId) {
+  return handleApi_(function (actor) { return AiSettings.test(actor, profileId); });
 }
 
 function api_exportFinanceReport(kind, filters) {

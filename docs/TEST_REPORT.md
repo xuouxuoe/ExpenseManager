@@ -1,5 +1,9 @@
 # Test report
 
+## Pre-push verification — 2026-11-30
+
+ผู้ใช้ขอทั้งAppsScript/GitHub. `npm test`345PASS/0FAIL (exports/push-latest-tests.txt); runtimeไม่มีการเปลี่ยนจากpatchที่userยืนยันแล้ว. README/docsแก้เพื่อสถานะและpushhandover; ไม่ทดสอบซ้ำเพียงเพราะแก้prose. Credentialpatternscan111ไฟล์รวมWordXMLไม่พบรายการตรงpattern (ไม่ใช่การรับรองsecurityauditทั้งหมด). เตรียมcommitbaselineAI/คู่มือที่ค้างเพื่อให้GitHubreproduceชุด345testsและruntime42ไฟล์ครบ
+
 ## User-reported acceptance — 2026-11-30 17:55
 
 TC-USER-CONFIRM-SHEET / ISSUE-008/009 / REQ-X-002,003: หลังfix4d4cdcfและคำแนะนำส่งข้อความใหม่→ตรวจร่าง→ยืนยัน→ค้นหาtransactionIDในTEST ผู้ใช้ตอบ “ตรงแล้ว”. Result: PASS (USER_REPORTED). ไม่ได้อ่านแถวSheetหรือส่งfinancialwriteเพิ่มโดยagent; ไม่ขยายผลเป็นPASSสำหรับA/B/Cทุกเส้นทาง/realconcurrency/redelivery/quota/schema. บันทึกก่อนหน้าที่รอผลกรณีนี้ถูกแทนด้วยคำยืนยันนี้ ไม่ได้รันทดสอบcodeซ้ำเพราะเปลี่ยนเฉพาะเอกสาร

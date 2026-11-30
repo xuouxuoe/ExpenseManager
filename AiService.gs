@@ -8,6 +8,7 @@
  * - ส่งให้ AI เฉพาะข้อความผู้ใช้ วันที่วันนี้ และชื่อ+ID ของบัญชี/หมวด/เจ้าของ/งบทริปที่ใช้งานอยู่ — ไม่ส่งยอดเงินหรือประวัติ
  * - ไม่ log ข้อความผู้ใช้ คำตอบของ AI หรือ key; log เฉพาะผู้ให้บริการและ HTTP status เมื่อผิดพลาด
  * - ระยะ A6: parseImage อ่านรูปสลิป (base64) ด้วยโมเดลที่อ่านภาพได้ — ไม่เก็บและไม่ log รูป
+ * - AiProfiles เลือกรายการตามลำดับและจองโควตารายเดือน; ใช้ singleton properties เดิมเมื่อยังไม่เปิดโหมดหลายรายการ
  */
 var AiParser = (function () {
   var MAX_TEXT = 500;
@@ -24,6 +25,7 @@ var AiParser = (function () {
   // ---------- การตั้งค่า ----------
 
   function config() {
+    if (AiProfiles.enabled()) return AiProfiles.peek();
     var props = PropertiesService.getScriptProperties();
     var get = function (k) { return String(props.getProperty(Config.PROPERTY_KEYS[k]) || '').trim(); };
     var provider = (get('AI_PROVIDER') || 'OPENAI').toUpperCase();
@@ -307,13 +309,15 @@ var AiParser = (function () {
   }
 
   /** แปลงข้อความเป็น params ของ draft.create (ไม่เขียนข้อมูล) */
-  function parse(text, client) {
+  function parse(text, client, profileId) {
     var src = Validation.requireText(text, 'text', { required: true, max: MAX_TEXT, multiline: true });
-    var cfg = config();
     var masters = ApiDrafts.masters(client);
-    var out = callProvider(cfg, systemPrompt(masters, Util.todayIso()), src);
+    var system = systemPrompt(masters, Util.todayIso());
+    var cfg = AiProfiles.reserve(profileId);
+    var out = callProvider(cfg, system, src);
     var result = fillGeneralCategory(normalize(out, src), masters);
     result.provider = cfg.provider;
+    if (cfg.profile_id) { result.profile_id = cfg.profile_id; result.profile_name = cfg.profile_name; }
     return result;
   }
 
@@ -329,11 +333,13 @@ var AiParser = (function () {
     var mime = String(img.mime || '').toLowerCase().split(';')[0].trim();
     if (IMAGE_MIME.indexOf(mime) < 0) throw fail('UNSUPPORTED_IMAGE', 'รองรับเฉพาะรูป JPEG, PNG หรือ WebP');
     if (typeof img.data !== 'string' || !img.data || img.data.length > MAX_IMAGE_BASE64) throw fail('UNSUPPORTED_IMAGE', 'รูปมีขนาดใหญ่เกินไป (เกิน 5 MB)');
-    var cfg = config();
     var masters = ApiDrafts.masters(client);
-    var out = callProvider(cfg, systemPrompt(masters, Util.todayIso(), SLIP_RULES), 'Read this slip image and return the JSON.', { mime: mime, data: img.data });
+    var system = systemPrompt(masters, Util.todayIso(), SLIP_RULES);
+    var cfg = AiProfiles.reserve();
+    var out = callProvider(cfg, system, 'Read this slip image and return the JSON.', { mime: mime, data: img.data });
     var result = fillGeneralCategory(normalize(out, '(รูปสลิป)'), masters);
     result.provider = cfg.provider;
+    if (cfg.profile_id) { result.profile_id = cfg.profile_id; result.profile_name = cfg.profile_name; }
     return result;
   }
 
@@ -376,7 +382,7 @@ var AiSettings = (function () {
     var provider = (get('AI_PROVIDER') || 'OPENAI').toUpperCase();
     var configured = true;
     try { AiParser.config(); } catch (e) { configured = false; }
-    return {
+    var out = {
       provider: provider,
       model: get('AI_MODEL'),
       base_url: get('AI_BASE_URL'),
@@ -387,12 +393,31 @@ var AiSettings = (function () {
       can_edit: Auth.isOwner(actor),
       providers: Config.ENUMS.AI_PROVIDER.slice()
     };
+    var profiles = AiProfiles.view();
+    Object.keys(profiles).forEach(function (k) { out[k] = profiles[k]; });
+    if (profiles.profiles_enabled) {
+      out.configured = profiles.profiles.some(function (r) { return r.enabled && r.configured; });
+      var next = profiles.profiles.filter(function (r) { return r.enabled && r.configured && (r.monthly_limit === null || r.used < r.monthly_limit); })[0];
+      var display = next || profiles.profiles[0];
+      out.next_profile_id = next ? next.id : '';
+      out.provider = display ? display.provider : '';
+      out.model = display ? display.model : '';
+      out.base_url = display ? display.base_url : '';
+      out.has_key = !!(display && display.has_key);
+      out.key_hint = display ? display.key_hint : '';
+    }
+    return out;
   }
 
   /** input: { provider, model, base_url, api_key (ว่าง = ใช้ key เดิม) } */
   function save(input, request) {
     Auth.requireOwnerActor(request.actor);
     var src = input || {};
+    if (Object.prototype.hasOwnProperty.call(src, 'profiles')) {
+      AiProfiles.save(src, request);
+      return view(request.actor);
+    }
+    if (AiProfiles.enabled()) throw invalid('profiles', 'กรุณาแก้ไขผ่านรายการ AI หลายรายการ');
     var provider = Validation.requireEnum(String(src.provider || '').trim().toUpperCase(), Config.ENUMS.AI_PROVIDER, 'provider');
     var model = String(src.model || '').trim();
     if (!MODEL_RE.test(model)) throw invalid('model', 'ชื่อโมเดลต้องเป็นตัวอักษรอังกฤษ ตัวเลข หรือ . _ : / @ + - ไม่เกิน 100 ตัว');
@@ -418,11 +443,11 @@ var AiSettings = (function () {
   }
 
   /** ทดสอบการเชื่อมต่อด้วยข้อความตัวอย่าง (ไม่เขียนข้อมูล; ส่งชื่อ+ID ข้อมูลหลักไปยังผู้ให้บริการ AI) */
-  function test(actor) {
+  function test(actor, profileId) {
     Auth.requireOwnerActor(actor);
     var started = Date.now();
-    var result = AiParser.parse(SAMPLE_TEXT, { client_id: '', default_account_id: '', default_owner_id: '' });
-    return { sample_text: SAMPLE_TEXT, elapsed_ms: Date.now() - started, result: result };
+    var result = AiParser.parse(SAMPLE_TEXT, { client_id: '', default_account_id: '', default_owner_id: '' }, profileId);
+    return { sample_text: SAMPLE_TEXT, elapsed_ms: Date.now() - started, result: result, settings: view(actor) };
   }
 
   return { view: view, save: save, test: test };

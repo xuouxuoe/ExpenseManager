@@ -5,6 +5,7 @@ Updated: 2026-11-30T17:55:00+07:00
 - Current Phase: 6
 - Current Task: P6-T2 (external acceptance)
 - Task Status: TESTING
+- Push task: IN_PROGRESS; ผู้ใช้ระบุให้pushทั้งAppsScriptและGitHub. กำลังcommitงานAIเดิม10ไฟล์ที่ค้างเพื่อให้sourceบนGitHubตรงruntime แล้วpushfeaturebranch ไม่mergemain/ไม่deployProduction
 - Current Issue: ISSUE-008/009 CLOSED หลังผู้ใช้แจ้งผลทดสอบหลังpatchว่า “ตรงแล้ว” (USER_REPORTED); fix4d4cdcf/pushHEAD42ไฟล์17:51:59/pull42ตรงกัน
 - เสร็จ: P0..P6-T1 งาน local ทั้งหมด; npm test337/337; feature17; browser CRUD desktop/mobile และ approvals dialog smoke; isolated committed source308/308
 - กำลังทำ: บันทึกuseracceptanceของกรณีConfirm/Sheet; กรณีนี้ผ่านตามรายงานผู้ใช้ ไม่ได้ทดสอบfinancialwriteเพิ่มโดยagent

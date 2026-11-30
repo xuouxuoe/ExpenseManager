@@ -21,8 +21,9 @@
         <p class="text-sm text-slate-500">ใช้แปลงข้อความเป็นร่างรายการ (<code>ai.parse</code>) · เก็บใน Script Properties ไม่ใช่ในชีต</p>
       </div>
       <div class="flex flex-wrap gap-2">
+        <button type="button" id="ai-refresh" class="btn btn-secondary">รีเฟรชยอด</button>
         <button type="button" id="ai-test" class="btn btn-secondary" hidden>ทดสอบ</button>
-        <button type="button" id="ai-edit" class="btn btn-secondary" hidden>ตั้งค่า</button>
+        <button type="button" id="ai-edit" class="btn btn-secondary" hidden>เพิ่มรายการ AI</button>
       </div>
     </div>
     <div id="ai-panel" class="mt-3" aria-live="polite" aria-busy="true"></div>
@@ -76,6 +77,22 @@
       <button type="button" id="ai-form-close" class="btn btn-ghost" aria-label="ปิดหน้าต่าง">✕</button>
     </div>
     <div class="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+      <div>
+        <label for="ai-name" class="field-label">ชื่อรายการ</label>
+        <input id="ai-name" class="field-input" maxlength="60" required placeholder="เช่น AI หลัก หรือ AI สำรอง">
+      </div>
+      <div>
+        <label for="ai-limit" class="field-label">โควตาต่อเดือน (ครั้ง)</label>
+        <label class="mb-2 flex min-h-[2.75rem] items-center gap-2"><input id="ai-unlimited" type="checkbox">ไม่จำกัดจำนวนครั้ง</label>
+        <input id="ai-limit" class="field-input" type="number" min="1" max="1000000" step="1" value="200" required>
+        <p class="field-hint">แบบไม่จำกัดยังนับยอดรายเดือน แต่ไม่ข้ามรายการเพราะโควตาเต็ม</p>
+      </div>
+      <div>
+        <label for="ai-reset-day" class="field-label">รีเซ็ตทุกวันที่ของเดือน</label>
+        <input id="ai-reset-day" class="field-input" type="number" min="1" max="31" step="1" value="1" required>
+        <p class="field-hint">เวลา 00:00 ไทย ถ้าไม่มีวันที่เลือกใช้วันสุดท้ายของเดือน เปลี่ยนวันแล้วเก็บยอดเดิมจนถึงรอบถัดไป</p>
+      </div>
+      <label class="flex min-h-[2.75rem] items-center gap-2"><input id="ai-enabled" type="checkbox" checked>เปิดใช้รายการนี้</label>
       <div>
         <label for="ai-provider" class="field-label">ผู้ให้บริการ</label>
         <select id="ai-provider" class="field-input">
@@ -392,8 +409,9 @@
   (function () {
     var el = App.el;
     var LABELS = { OPENAI: 'OpenAI (GPT)', OPENAI_COMPATIBLE: 'Custom (รูปแบบ OpenAI)', ANTHROPIC: 'Anthropic (Claude)', GEMINI: 'Google Gemini', CHATGPT_OAUTH: 'ChatGPT (เข้าสู่ระบบแบบ Codex)' };
-    var state = { status: 'loading', settings: null, error: '', test: null, login: null };
+    var state = { status: 'loading', settings: null, error: '', test: null, login: null, profileTests: {}, profileTesting: {} };
     var pollTimer = null;
+    var loadSequence = 0;
     var panel = document.getElementById('ai-panel');
     var editBtn = document.getElementById('ai-edit');
     var testBtn = document.getElementById('ai-test');
@@ -407,13 +425,16 @@
     var submit = App.createSubmitter();
 
     function load() {
+      var sequence = ++loadSequence;
       state.status = 'loading';
       render();
       App.call('api_getAiSettings').then(function (data) {
+        if (sequence !== loadSequence) return;
         state.settings = data;
         state.status = 'ready';
         render();
       }, function (err) {
+        if (sequence !== loadSequence) return;
         state.status = 'error';
         state.error = (err && err.message) || 'โหลดการตั้งค่าไม่สำเร็จ';
         render();
@@ -439,20 +460,41 @@
           el('p', { text: state.error }), el('button', { type: 'button', class: 'btn btn-secondary mt-2', onclick: load }, 'ลองใหม่')));
         return;
       }
-      var badge = el('span', { class: 'rounded-full px-2 py-0.5 text-xs font-semibold ' + (s.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'),
-        text: s.configured ? 'พร้อมใช้' : 'ยังไม่ได้ตั้งค่า' });
-      var dl = el('dl', { class: 'mt-2 grid grid-cols-[auto,1fr] gap-x-3 gap-y-1 text-sm' });
-      [row('ผู้ให้บริการ', LABELS[s.provider] || s.provider), row('โมเดล', s.model || '—'),
-        s.provider === 'OPENAI_COMPATIBLE' ? row('Base URL', s.base_url || '—') : null,
-        s.provider === 'CHATGPT_OAUTH'
-          ? row('บัญชี ChatGPT', s.chatgpt && s.chatgpt.connected ? (s.chatgpt.email || 'เข้าสู่ระบบแล้ว') + (s.chatgpt.plan ? ' · ' + s.chatgpt.plan : '') : 'ยังไม่ได้เข้าสู่ระบบ')
-          : row('API key', s.has_key ? 'ตั้งแล้ว (…' + s.key_hint + ')' : '—')].forEach(function (pair) {
-        if (pair) pair.forEach(function (n) { dl.appendChild(n); });
+      var profiles = s.profiles || [];
+      panel.appendChild(el('p', { class: 'text-sm text-slate-600', text: 'โควตาตามรอบของแต่ละรายการ (เวลาไทย) · ใช้ตามลำดับและข้ามเมื่อเต็ม' }));
+      if (s.profiles_enabled) {
+        var next = profiles.filter(function (r) { return r.id === s.next_profile_id; })[0];
+        panel.appendChild(el('p', { class: 'mt-1 text-sm font-semibold', text: next ? 'รายการที่จะใช้ถัดไป: ' + next.name : 'ไม่มีรายการพร้อมใช้ที่เหลือโควตา' }));
+      }
+      panel.appendChild(el('p', { class: 'mt-1 text-xs text-slate-500', text: 'นับทุกครั้งที่ส่งให้ AI รวมข้อความ รูป การทดสอบ และคำขอที่ผิดพลาด · โควตารวมทุกผู้ใช้และทุกช่องทางของโครงการนี้' }));
+      if (!s.profiles_enabled && profiles.length) panel.appendChild(el('p', { class: 'mt-2 text-sm text-amber-800', text: 'AI เดิมจำกัด 200 ครั้งต่อเดือน กดแก้ไขเพื่อปรับเพดานหรือเลือกไม่จำกัด · ยอดก่อนรุ่นที่เริ่มนับไม่สามารถนับย้อนหลังได้' }));
+      panel.appendChild(el('p', { class: 'mt-1 text-xs text-slate-500', text: 'หลังใช้ผ่าน LINE/Telegram กดรีเฟรชยอดเพื่อดูจำนวนล่าสุด' }));
+      if (!profiles.length) panel.appendChild(el('p', { class: 'mt-3 text-sm', text: 'ยังไม่มีรายการ AI กดเพิ่มรายการเพื่อตั้งค่า' }));
+      profiles.forEach(function (r, i) {
+        var card = el('div', { class: 'mt-3 rounded-xl border border-slate-200 p-3 text-sm' },
+          el('p', { class: 'font-semibold break-words', text: (i + 1) + '. ' + r.name }),
+          el('p', { class: 'break-all', text: (LABELS[r.provider] || r.provider) + ' · ' + r.model }),
+          el('p', { text: (r.enabled ? 'เปิดใช้' : 'ปิดใช้') + ' · ' + (r.configured ? 'ตั้งค่าครบ' : 'ตั้งค่ายังไม่ครบ') + ' · ใช้ ' + r.used + (r.monthly_limit === null ? ' ครั้ง · ไม่จำกัด' : ' / ' + r.monthly_limit + ' ครั้ง') }),
+          el('p', { class: 'mt-1 text-xs text-slate-500', text: 'รีเซ็ตทุกวันที่ ' + (r.reset_day || 1) + ' · รอบเริ่ม ' + r.cycle_start + ' · ถัดไป ' + r.next_reset_date + ' เวลา 00:00 ไทย' }),
+          el('p', { class: 'text-xs text-slate-500', text: r.provider === 'CHATGPT_OAUTH' ? 'ใช้บัญชี ChatGPT ที่เข้าสู่ระบบร่วมกัน' : (r.has_key ? 'API key …' + r.key_hint : 'ยังไม่มี API key') }));
+        if (s.can_edit) {
+          var buttons = el('div', { class: 'mt-2 flex flex-wrap gap-2' });
+          var testing = !!state.profileTesting[r.id];
+          var testProfileBtn = el('button', { type: 'button', class: 'btn btn-secondary', text: testing ? 'กำลังทดสอบ…' : 'ทดสอบ',
+            onclick: function () { testProfile(r.id); } });
+          testProfileBtn.disabled = testing || !r.configured || (r.monthly_limit !== null && r.used >= r.monthly_limit);
+          buttons.appendChild(testProfileBtn);
+          buttons.appendChild(el('button', { type: 'button', class: 'btn btn-secondary', onclick: function () { openForm(r); }, text: 'แก้ไข' }));
+          if (i > 0) buttons.appendChild(el('button', { type: 'button', class: 'btn btn-secondary', onclick: function () { moveProfile(i, -1); }, text: 'ขึ้น' }));
+          if (i < profiles.length - 1) buttons.appendChild(el('button', { type: 'button', class: 'btn btn-secondary', onclick: function () { moveProfile(i, 1); }, text: 'ลง' }));
+          buttons.appendChild(el('button', { type: 'button', class: 'btn btn-secondary', onclick: function () { removeProfile(r); }, text: 'ลบ' }));
+          card.appendChild(buttons);
+        }
+        if (state.profileTests[r.id]) card.appendChild(state.profileTests[r.id]);
+        panel.appendChild(card);
       });
-      panel.appendChild(badge);
-      panel.appendChild(dl);
       if (!s.can_edit) panel.appendChild(el('p', { class: 'mt-2 text-xs text-slate-500', text: 'เฉพาะเจ้าของระบบเท่านั้นที่แก้หรือทดสอบการตั้งค่านี้ได้' }));
-      if (s.can_edit && s.provider === 'CHATGPT_OAUTH') panel.appendChild(chatgptBox(s.chatgpt || {}));
+      if (s.can_edit && profiles.some(function (r) { return r.provider === 'CHATGPT_OAUTH'; })) panel.appendChild(chatgptBox(s.chatgpt || {}));
       if (state.test) panel.appendChild(state.test);
     }
 
@@ -540,8 +582,45 @@
       document.getElementById('ai-chatgpt-note').hidden = !oauth;
     }
 
-    function openForm() {
-      var s = state.settings;
+    function profileInput(r) {
+      return { id: r.id, name: r.name, provider: r.provider, model: r.model, base_url: r.base_url,
+        monthly_limit: r.monthly_limit, reset_day: r.reset_day || 1, enabled: r.enabled };
+    }
+    function persistProfiles(list) {
+      if (state.saving) return Promise.resolve();
+      state.saving = true;
+      return submit({ profiles: list }, function (key) { return App.call('api_saveAiSettings', { profiles: list }, key); }).then(function (data) {
+        state.saving = false;
+        state.settings = data;
+        state.test = null;
+        render();
+        App.toast('บันทึกรายการ AI แล้ว', 'success');
+        return data;
+      }, function (err) { state.saving = false; throw err; });
+    }
+    function moveProfile(index, delta) {
+      var list = state.settings.profiles.map(profileInput);
+      var item = list.splice(index, 1)[0];
+      list.splice(index + delta, 0, item);
+      persistProfiles(list).catch(function (err) { App.toast(err.message || 'บันทึกไม่สำเร็จ', 'error'); });
+    }
+    function removeProfile(r) {
+      App.confirm('ลบ ' + r.name + ' ออกจากลำดับการใช้งานหรือไม่', 'ลบรายการ').then(function (ok) {
+        if (!ok) return;
+        persistProfiles(state.settings.profiles.filter(function (v) { return v.id !== r.id; }).map(profileInput))
+          .catch(function (err) { App.toast(err.message || 'บันทึกไม่สำเร็จ', 'error'); });
+      });
+    }
+    function openForm(profile) {
+      var s = profile || { provider: 'OPENAI', name: '', model: '', base_url: '', monthly_limit: 200, enabled: true };
+      state.editing = profile || null;
+      document.getElementById('ai-form-title').textContent = profile ? 'แก้ไขรายการ AI' : 'เพิ่มรายการ AI';
+      document.getElementById('ai-name').value = s.name;
+      document.getElementById('ai-unlimited').checked = s.monthly_limit === null;
+      document.getElementById('ai-limit').value = s.monthly_limit === null ? 200 : s.monthly_limit;
+      document.getElementById('ai-reset-day').value = s.reset_day || 1;
+      toggleUnlimited();
+      document.getElementById('ai-enabled').checked = s.enabled;
       providerInput.value = s.provider;
       document.getElementById('ai-model').value = s.model;
       document.getElementById('ai-base').value = s.base_url;
@@ -562,6 +641,10 @@
       e.preventDefault();
       if (saveBtn.disabled) return;
       var input = {
+        name: document.getElementById('ai-name').value.trim(),
+        monthly_limit: document.getElementById('ai-unlimited').checked ? null : Number(document.getElementById('ai-limit').value),
+        reset_day: Number(document.getElementById('ai-reset-day').value),
+        enabled: document.getElementById('ai-enabled').checked,
         provider: providerInput.value,
         model: document.getElementById('ai-model').value.trim(),
         base_url: document.getElementById('ai-base').value.trim(),
@@ -569,16 +652,21 @@
       };
       if (!input.model) { formError.textContent = 'กรุณากรอกชื่อโมเดล'; formError.hidden = false; return; }
       if (input.provider === 'CHATGPT_OAUTH') input.api_key = '';
-      else if (!input.api_key && !state.settings.has_key) { formError.textContent = 'กรุณากรอก API key'; formError.hidden = false; return; }
+      else if (!input.api_key && !(state.editing && state.editing.has_key && state.editing.provider === input.provider)) { formError.textContent = 'กรุณากรอก API key ของรายการนี้'; formError.hidden = false; return; }
+      var list = state.settings.profiles.map(profileInput);
+      if (state.editing) {
+        input.id = state.editing.id;
+        list = list.map(function (r) { return r.id === input.id ? input : r; });
+      } else list.push(input);
       formError.hidden = true;
       App.setBusy(saveBtn, true);
-      submit(input, function (key) { return App.call('api_saveAiSettings', input, key); }).then(function (data) {
+      persistProfiles(list).then(function (data) {
         App.setBusy(saveBtn, false);
+        if (!data) return;
         state.settings = data;
         state.test = null;
         closeForm();
         render();
-        App.toast('บันทึกการตั้งค่า AI แล้ว', 'success');
       }, function (err) {
         App.setBusy(saveBtn, false);
         formError.textContent = (err && err.message) || 'บันทึกไม่สำเร็จ';
@@ -592,8 +680,33 @@
         ? Object.keys(r.params).filter(function (k) { return k !== 'source_text'; }).map(function (k) { return k + ': ' + r.params[k]; })
         : [r.message || 'AI ตอบว่าไม่ใช่รายการ'];
       return el('div', { class: 'mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900', role: 'status' },
-        el('p', { class: 'font-semibold', text: 'เชื่อมต่อสำเร็จ (' + (data.elapsed_ms / 1000).toFixed(1) + ' วินาที) · ทดสอบ "' + data.sample_text + '"' }),
+        el('p', { class: 'font-semibold', text: 'เชื่อมต่อสำเร็จ (' + (data.elapsed_ms / 1000).toFixed(1) + ' วินาที) · ' + (r.profile_name || r.provider) + ' · ทดสอบ "' + data.sample_text + '"' }),
         el('pre', { class: 'mt-1 whitespace-pre-wrap break-all text-xs', text: lines.join('\n') }));
+    }
+
+    function testProfile(id) {
+      if (state.profileTesting[id]) return;
+      state.profileTesting[id] = true;
+      delete state.profileTests[id];
+      render();
+      App.call('api_testAiSettings', id).then(function (data) {
+        state.profileTesting[id] = false;
+        state.profileTests[id] = testResult(data);
+        applyTestSettings(data);
+      }, function (err) {
+        state.profileTesting[id] = false;
+        state.profileTests[id] = el('p', { class: 'mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700', role: 'alert', text: (err && err.message) || 'ทดสอบไม่สำเร็จ' });
+        load();
+      });
+    }
+
+    function applyTestSettings(data) {
+      if (!data.settings) { load(); return; }
+      // Discard any older settings read that started before this completed test.
+      loadSequence++;
+      state.settings = data.settings;
+      state.status = 'ready';
+      render();
     }
 
     testBtn.addEventListener('click', function () {
@@ -602,16 +715,23 @@
       App.call('api_testAiSettings').then(function (data) {
         App.setBusy(testBtn, false);
         state.test = testResult(data);
-        render();
+        applyTestSettings(data);
       }, function (err) {
         App.setBusy(testBtn, false);
         state.test = el('p', { class: 'mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700', role: 'alert', text: (err && err.message) || 'ทดสอบไม่สำเร็จ' });
-        render();
+        load();
       });
     });
 
     providerInput.addEventListener('change', toggleBase);
-    editBtn.addEventListener('click', openForm);
+    function toggleUnlimited() {
+      var unlimited = document.getElementById('ai-unlimited').checked;
+      document.getElementById('ai-limit').disabled = unlimited;
+      document.getElementById('ai-limit').required = !unlimited;
+    }
+    document.getElementById('ai-unlimited').addEventListener('change', toggleUnlimited);
+    document.getElementById('ai-refresh').addEventListener('click', load);
+    editBtn.addEventListener('click', function () { openForm(null); });
     document.getElementById('ai-form-close').addEventListener('click', closeForm);
     document.getElementById('ai-form-cancel').addEventListener('click', closeForm);
     dialog.addEventListener('close', function () { keyInput.value = ''; });

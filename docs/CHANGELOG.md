@@ -1,5 +1,11 @@
 # LINE enhancement changelog
 
+## 2026-11-30 — push both destinations
+
+- ผู้ใช้ระบุAppsScriptและGitHub; รวมงานAI profiles/usage/reset/testbuttonsกับคู่มือWordที่ค้างอยู่เดิมเข้าGit เพื่อให้sourceครบตรงกับruntimeที่ทดสอบ345กรณี
+- READMEปรับสถานะ345tests/useracceptanceและlinkคู่มือLINE/ProjectMemory; .claspignoreคงruntime42ไฟล์ ไม่ส่งdocs/tests/credentialsขึ้นAppsScript
+- ตรวจไฟล์111รายการรวมXMLในWordไม่พบcredentialpatternsที่สแกน; credentials/configส่วนบุคคลและexportsยังignored
+
 ## 2026-11-30 17:55 — user acceptance for ISSUE-008/009
 
 - ผู้ใช้แจ้ง “ตรงแล้ว” หลังfixและการส่งข้อความใหม่; บันทึกPASS(USER_REPORTED)และปิดปัญหาConfirm/Sheetกรณีนี้
