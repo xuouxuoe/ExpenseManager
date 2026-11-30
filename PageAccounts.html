@@ -152,12 +152,21 @@
       return el('span', { class: 'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ' + (tones[tone] || tones.slate), text: text });
     }
 
+    /** รหัส (ID) สำหรับพิมพ์แทนชื่อในแชต LINE/AI เมื่อชื่อซ้ำหรือใช้ชื่อไม่ผ่าน — แตะครั้งเดียวเลือกทั้งรหัส */
+    function idBadge(row) {
+      var id = row[TYPE_META[state.type].pk];
+      var node = badge('รหัส ' + id, 'slate');
+      node.className += ' select-all font-mono';
+      node.title = 'ใช้รหัสนี้แทนชื่อในแชต LINE ได้ เช่น บัญชี: ' + id;
+      return node;
+    }
+
     function rowDetails(row) {
       if (state.type === 'subaccount') {
         var parent = state.data.accounts.find(function (a) { return a.account_id === row.account_id; });
-        return [badge('บัญชีหลัก ' + (parent ? parent.account_name : ''), 'indigo')];
+        return [idBadge(row), badge('บัญชีหลัก ' + (parent ? parent.account_name : ''), 'indigo')];
       }
-      var parts = [];
+      var parts = [idBadge(row)];
       if (state.type === 'account') {
         var liability = LIABILITY.indexOf(row.account_type) >= 0;
         parts.push(badge(labelOf(ACCOUNT_TYPES, row.account_type) + (row.account_subtype === 'SAVINGS' ? ' · ออมทรัพย์' : ''), liability ? 'amber' : 'indigo'));

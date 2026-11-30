@@ -1,5 +1,9 @@
 # Handover
 
+## Master data ID badges — 2026-11-30
+
+ผู้ใช้ขอแสดงเลข ID บัญชีเพื่อใช้ในแชต AI/LINE เมื่อชื่อไม่ผ่าน: PageAccounts.html idBadge() ทุกแท็บ (select-all, title บอกวิธีใช้). frontend only. commit ในเครื่อง ยังไม่ push
+
 ## Push 21b28e6 — 2026-11-30
 
 DONE: ผู้ใช้สั่ง push ทั้งสอง (ซ่อนบัตรในแถบยอด + docs ba9b514). backup remote ต่างเฉพาะ PageTransactions.html; git push main 0fd9dce→21b28e6 SHA ตรง; clasp push + pull แยก 42/42 ตรง. ไม่แตะ deployment/DB_TARGET
