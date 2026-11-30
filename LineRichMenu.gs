@@ -214,6 +214,9 @@ var LineRichMenu = (function () {
     return { result: 'draft', draft: ApiDrafts.create(data, call) };
   }
   function onText(body, call) {
+    // Accept labels already used by the user's LINE OA without changing its configuration.
+    if (body === 'รายการที่ใช้ประจำ') body = 'รายการประจำ';
+    if (/^เพิ่มรายการผ่อนชำระ(?:\r?\n|$)/.test(body)) body = body.replace(/^เพิ่มรายการผ่อนชำระ/, 'เพิ่มรายการผ่อน');
     if (body === 'ยืนยัน' || body === 'ยกเลิก') return result(text('กรุณากดปุ่ม ' + body + ' ในร่างที่ต้องการ เพื่อระบุรายการให้ถูกต้อง ข้อความนี้ยังไม่เปลี่ยนข้อมูล'), 'draft-help');
     if (body === 'รายการประจำ') return templates(call, 0);
     if (body === 'เพิ่มรายการผ่อน') { LineAccess.scope(call); return result(flex('เพิ่มแผนผ่อนชำระ', [action('กรอกแผนผ่อน', 'a=plan-form', PLAN_FORM)])); }

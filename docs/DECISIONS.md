@@ -1,5 +1,9 @@
 # Decisions
 
+## ADR-006 — staging on shared HEAD after explicit TEST switch
+
+2026-11-30: ผู้ใช้สั่งขั้นถัดไปและยืนยันปรับ TEST แล้ว ตรวจUIได้ DB_TARGET=TEST และ test/prod Spreadsheet IDs ต่างกัน. Gateway remoteอ่าน development HEAD จึงสำรองก่อนpushและไม่เปลี่ยน versioned deployment/config LINE/credentials. ไม่สร้าง staging project ใหม่เพราะผู้ใช้เลือกสลับ TEST ของระบบเดิมแล้ว. เพิ่ม alias ตรงกับ Message Actions จริงเพื่อคง OA config เดิม
+
 ## ADR-004 — monthly vs trip semantics
 
 2026-11-30: ประเภท งบประมาณ ใช้ MONTHLY เดิม (วันที่ 1 ถึงสิ้นเดือน และต้องระบุหมวด); ทริป/โครงการใช้ EVENT เดิม (ไม่เกิน 366 วัน). รายเดือนเดิมยังนับรายการอัตโนมัติตามหมวดเมื่อ budget_id ว่าง; รายการ LINE ที่เลือกงบรายเดือนมี budget_id ชัดเจนจึงนับเฉพาะงบที่เลือก ไม่ซ้ำในงบอื่น. EVENT ยังไม่รวมใน MONTHLY. ไม่มี schema/header change. Monthly spending ต้องตรงเดือน/หมวด ตรวจทั้งตอนสร้างและยืนยัน

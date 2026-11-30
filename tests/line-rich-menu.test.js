@@ -276,3 +276,12 @@ test('TC-X04: another authorized Google actor cannot confirm/cancel a new scoped
   s.ctx.__state.activeEmail = 'owner@example.com';
   assert.equal(s.ctx.api_cancelApiDraft(id).ok,true);
 });
+test('TC-LINE-ALIASES: actual OA menu labels open deterministic menus without AI or drafts', () => {
+  const s = setup();
+  for (const command of ['รายการที่ใช้ประจำ','เพิ่มรายการผ่อนชำระ','งบ/ทริป','สรุปเดือนนี้','ยอดเงิน','วิธีใช้']) {
+    assert.equal(s.send(command).ok,true);
+  }
+  assert.equal(s.ai.count,0); assert.equal(s.rows('ApiDrafts').length,0); assert.equal(s.rows('Transactions').length,0);
+  assert.deepEqual(s.send(s.plan().replace(/^เพิ่มรายการผ่อน/, 'เพิ่มรายการผ่อนชำระ')).results,['draft']);
+  assert.equal(s.ai.count,0); assert.equal(s.rows('PaymentPlans').length,0);
+});

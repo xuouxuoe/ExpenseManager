@@ -1,5 +1,29 @@
 # Issues
 
+## ISSUE-005 — actual rich menu command labels differ
+
+- พบ: 2026-11-30; Phase6/P6-T2; Status: RESOLVED
+- รายละเอียด/ผลกระทบ: OA จริงส่ง รายการที่ใช้ประจำ / เพิ่มรายการผ่อนชำระ แต่ router เดิมจับเฉพาะ รายการประจำ / เพิ่มรายการผ่อน จึงอาจหลุดไป AI
+- Error: ไม่พบ runtime error; route mismatch จาก UI inspection แบบอ่านอย่างเดียว
+- Reproduce: OA Manager แสดง Message Action ตามชื่อยาว แล้วส่งเข้า router รุ่นก่อนแก้
+- Root cause: local acceptance ใช้คำสั่งตาม requirement แต่ไม่รวม label ที่ตั้งไว้ใน OA จริง
+- ทดลอง/ผล/วิธีแก้: เพิ่ม exact aliases และ structured header alias ใน LineRichMenu.onText ไม่เปลี่ยน OA config; TC-LINE-ALIASES ตรวจไม่เรียกAI/ไม่สร้างdraftตอนเปิดเมนู
+- ไฟล์: LineRichMenu.gs, tests/line-rich-menu.test.js
+- ป้องกัน: เก็บ acceptance cases จาก configuration ที่ตรวจพบจริงด้วย
+
+## ISSUE-006 — shared HEAD used by LINE while DB_TARGET was PRODUCTION
+
+- พบ: 2026-11-30; Phase6/P6-T2; Status: RESOLVED (สำหรับการทดสอบรอบนี้)
+- รายละเอียด: gateway remote manifest ใช้ ExpenseManager library developmentMode=true และ main DB_TARGET เดิม PRODUCTION; push HEAD อาจเปลี่ยน LINE ที่ใช้อยู่แม้ไม่ deploy
+- Error: ไม่มี; เป็น configuration coupling
+- Reproduce: อ่าน manifest จาก isolated clasp pull และ UI Script Properties (ไม่บันทึก IDs/credentials)
+- ผลกระทบ: ไม่สามารถถือว่า push HEAD เป็น isolated staging ได้โดยอัตโนมัติ
+- Root cause: gateway ใช้ library development head และแชร์ Script Properties
+- ทดลอง/ผล: สำรอง remote main39/gateway2ไฟล์ก่อนเขียน; ผู้ใช้แจ้งปรับ TEST แล้ว; UIตรวจยืนยัน TEST และ TEST_SPREADSHEET_ID แยกจาก SPREADSHEET_ID
+- วิธีแก้: ผู้ใช้ปรับโหมดเองและสั่งดำเนินการต่อ จึงทดสอบ HEAD กับ TEST เท่านั้น ไม่เปลี่ยน production deployment/LINE OA/credentials
+- ไฟล์: exports/line-staging-main-before, exports/line-staging-gateway-before (ignored); docs/PROGRESS.md
+- ป้องกัน: ตรวจ target/IDs/dependency ก่อน push ทุกครั้ง; production release ต้องอนุญาตแยก
+
 ## ISSUE-004 — confirmation helper mismatch found by browser QA
 
 - พบ: 2026-11-30; Phase2/P2-T1 และ Phase5/P5-T1; Status: RESOLVED
