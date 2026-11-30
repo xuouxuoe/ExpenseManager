@@ -1,5 +1,13 @@
 # Test report
 
+## Rich menu UX fixes — 2026-11-30
+
+`npm test` 348 PASS/0 FAIL. ใหม่ TC-FIX-PLACEHOLDER: ส่งแม่แบบที่ยังมี [ยอดเงิน] → ตอบ template-amount-missing ไม่เรียก AI ไม่มี ApiDrafts/Transactions. TC-C06 ปรับ: งบรายเดือนเดือนนี้แสดง เดือนก่อนไม่แสดง. NOT_RUN: LINE native บนมือถือ
+
+## Review fixes — 2026-11-30
+
+`npm test` 347 PASS/0 FAIL รวมใหม่: (1) ai-parser — คำตอบถูกตัดทั้ง OPENAI/OPENAI_COMPATIBLE/ANTHROPIC/GEMINI → AI_OUTPUT_TRUNCATED และเพดาน ≥4000, คำตอบ stop ปกติยังผ่าน; (2) TC-FIX-TEMPLATE-CORRUPT — Settings เสีย → error ชัดเจนทั้งเมนู LINE และการบันทึกเว็บ ค่าเดิมไม่ถูกเขียนทับ ไม่มีธุรกรรม. NOT_RUN: เรียก AI provider จริงด้วยโมเดล reasoning, LINE native
+
 ## Main integration verification — 2026-11-30 18:02
 
 ตรวจgitfetch: origin/mainไม่มีcommitแยกและfeatureมี10commitsเหนือmainก่อนmergeintentdocs. Fast-forward eb8581b→e1a4e2e; before/aftertreeตรงกัน b2f91a91cb9dc2a4b0e999f557fb0cac6d4549ea. gitpushoriginmainสำเร็จและgitls-remoteSHAตรงlocalHEAD. PASS integration/sourceverification. ไม่มีcodechange จึงใช้ผลnpmtest345PASSเดิม ไม่อ้างว่ารันทดสอบใหม่; ไม่ได้deployAppsScriptหรือเปลี่ยนข้อมูลGoogle
@@ -69,7 +77,7 @@ TC-CONFIRM-PRESERVE / REQ-X-003: controlled AI response with synthetic cashaccou
 | TC-C03 | REQ-C-003,004 | foreign hidden/name-token tamper/inactive beforeconfirm | ไม่เผยPRIVATE, reject; ไม่มีtransaction | PASS |
 | TC-C04 | REQ-C-004,005 | monthly ID/date/category link | spent65/remaining35 ครั้งเดียว; dateผิดreject | PASS |
 | TC-C05 | REQ-C-002,004 | expired context/type/amount/name/dates invalid | ไม่มีร่างหรือAI | PASS |
-| TC-C06 | REQ-C-003,005 | active monthlyหลายเดือน/pagination/card/duplicate | แสดงครบ, nextpage, CREDIT_PURCHASE1tx, warningและcancelไม่เพิ่มtx | PASS |
+| TC-C06 | REQ-C-003,005 | monthlyเฉพาะเดือนนี้(เดือนก่อนไม่แสดง)/pagination/card/duplicate | แสดงถูกต้อง, nextpage, CREDIT_PURCHASE1tx, warningและcancelไม่เพิ่มtx | PASS |
 | TC-X01 | REQ-X-001,003 | menus/reads/unknown postback/ข้อความยืนยันยกเลิก | ไม่มีAI/usage; readsเดิมตอบได้; ไม่มีuserIdในlogs | PASS |
 | TC-X02 | REQ-X-002 | inject lost replyหลังเขียน Plans/Schedules/Budgets/Transactions/ApiDrafts | retryใช้IDเดิมครบ ไม่ซ้ำ; cancelไม่ทิ้งpartialwrites | PASS |
 | TC-X03 | REQ-X-002,003 | web+chat confirmซ้ำ; ปิดmasterแล้วอ่านร่าง | 1plan, approvalsยังอ่านได้ | PASS |

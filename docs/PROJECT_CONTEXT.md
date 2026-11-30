@@ -47,7 +47,7 @@ flowchart TD
   D -->|ยกเลิก| X[CANCELLED ไม่มี financial write]
 ```
 
-เลือก Quick Template ไม่ไปถึง D หรือ AI. เลือกงบสร้างเพียง Cache context TTL6h ผูก client/channel/ID; เมื่อส่งแบบฟอร์ม Backend ใช้ binding ไม่ใช้ชื่อหรือ ID จาก client ลอย ๆ และตรวจ owner/status ซ้ำตอน confirm. เมนูงบแสดง MONTHLY ทุกเดือนที่ active ของ owner และ EVENT ที่ active; งบ owner ว่างไม่รวมเพื่อไม่เปิดข้อมูล shared โดยปริยาย
+เลือก Quick Template ไม่ไปถึง D หรือ AI. เลือกงบสร้างเพียง Cache context TTL6h ผูก client/channel/ID; เมื่อส่งแบบฟอร์ม Backend ใช้ binding ไม่ใช้ชื่อหรือ ID จาก client ลอย ๆ และตรวจ owner/status ซ้ำตอน confirm. เมนูงบแสดง MONTHLY ที่ active เฉพาะเดือนปัจจุบันของ owner (แก้ 2026-11-30: ฟอร์มเติมวันที่วันนี้ งบเดือนอื่นจึงใช้ไม่ได้) และ EVENT ที่ active; งบ owner ว่างไม่รวมเพื่อไม่เปิดข้อมูล shared โดยปริยาย
 
 Settings key `line.quick.<client_id>.<sha256(channel_user_id) 32 chars>`; value `{next_id,items:[{template_id,item_name,transaction_type,account_id,category_id,amount,sort_order,is_active}]}`. จำนวนสูงสุด150, JSON40000ตัวอักษร; ID แม่แบบเป็น local config ID ภายใน namespace ไม่ใช่ PK ของตารางธุรกิจ. ไม่ใส่ userId/key/token ใน log
 

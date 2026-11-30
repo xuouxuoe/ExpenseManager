@@ -33,16 +33,25 @@ var LineAccess = (function () {
   return { scope: scope, account: account, resolve: resolve, budget: budget, fail: fail };
 })();
 
+var AMOUNT_PLACEHOLDER = '[ยอดเงิน]';
+
 var QuickTemplates = (function () {
   function key(call) { return 'line.quick.' + call.client.client_id + '.' + Util.sha256Hex(call.channelUserId).slice(0, 32); }
   function read(call) {
     var hit = Database.findRowsByValue('Settings', 'setting_key', key(call))[0];
-    return hit ? JSON.parse(hit.row.setting_value) : { next_id: 1, items: [] };
+    if (!hit) return { next_id: 1, items: [] };
+    var state;
+    try { state = JSON.parse(hit.row.setting_value); } catch (e) { state = null; }
+    if (!state || typeof state !== 'object' || !Array.isArray(state.items) || !Number.isInteger(state.next_id) || state.next_id < 1) {
+      // ไม่ล้างหรือเขียนทับค่าเดิมเอง เพื่อให้เจ้าของตรวจ/กู้ค่าใน Settings ได้
+      throw Util.AppError('LINE_TEMPLATES_CORRUPT', 'ข้อมูลแม่แบบ LINE ใน Settings เสีย กรุณาให้ผู้ดูแลตรวจค่า setting_value ของแถว description = LINE quick templates');
+    }
+    return state;
   }
   function form(item, call) {
     var s = LineAccess.scope(call), a = LineAccess.account(item.account_id, s);
     var cat = LineAccess.resolve(item.category_id, 'Categories', 'category_id', 'category_name', function (c) { return c.category_type === item.transaction_type; });
-    var out = (item.transaction_type === 'INCOME' ? 'รายรับ ' : '') + item.item_name + ' ' + (item.amount === '' ? '[ยอดเงิน]' : item.amount) +
+    var out = (item.transaction_type === 'INCOME' ? 'รายรับ ' : '') + item.item_name + ' ' + (item.amount === '' ? AMOUNT_PLACEHOLDER : item.amount) +
       (item.transaction_type === 'INCOME' ? ' เข้าบัญชี ' : ' จ่ายด้วย ') + a.account_name + ' หมวด' + cat.category_name;
     if (out.length > 300) LineAccess.fail('ข้อความแม่แบบยาวเกิน 300 ตัวอักษร กรุณาย่อชื่อรายการ');
     return out;
@@ -124,11 +133,10 @@ var LineRichMenu = (function () {
   function menu() { return result(flex('งบ/ทริป', [action('สร้างงบ/ทริปใหม่', 'a=create'), action('บันทึกใช้เงินจากงบ/ทริป', 'a=budgets')])); }
   function createMenu() { return result(flex('เลือกประเภท', [action('งบประมาณรายเดือน', 'a=budget-form', budgetForm('งบประมาณ')), action('ทริป / โครงการ', 'a=trip-form', budgetForm('ทริป'))])); }
   function activeBudgets(call) {
-    var s = LineAccess.scope(call), months = {};
-    Database.readAll('Budgets').rows.forEach(function (b) { if (b.is_active && b.owner_id === s.owner.owner_id && b.budget_kind !== 'EVENT') months[b.budget_month] = true; });
-    var monthly = [];
-    Object.keys(months).sort().forEach(function (ym) { monthly = monthly.concat(Budgets.list(Number(ym))); });
-    monthly = monthly.map(function (b) { return Object.assign({}, b, { budget_kind: 'MONTHLY', phase: b.phase || String(b.budget_month) }); });
+    var s = LineAccess.scope(call);
+    // งบรายเดือนแสดงเฉพาะเดือนนี้: ฟอร์มเติมวันที่วันนี้ และงบรายเดือนรับเฉพาะวันที่ในเดือนของงบ
+    // (งบเดือนอื่นยังบันทึกได้จากหน้าเว็บหรือพิมพ์ข้อความ; ทริปไม่จำกัดวันที่จึงแสดงทุกช่วงเหมือนเดิม)
+    var monthly = Budgets.list(Number(Util.todayIso().slice(0, 7).replace('-', ''))).map(function (b) { return Object.assign({}, b, { budget_kind: 'MONTHLY', phase: b.phase || String(b.budget_month) }); });
     return monthly.concat(Budgets.listEvents()).filter(function (b) { return b.owner_id === s.owner.owner_id; });
   }
   function context(b, call) {
@@ -217,6 +225,8 @@ var LineRichMenu = (function () {
     // Accept labels already used by the user's LINE OA without changing its configuration.
     if (body === 'รายการที่ใช้ประจำ') body = 'รายการประจำ';
     if (/^เพิ่มรายการผ่อนชำระ(?:\r?\n|$)/.test(body)) body = body.replace(/^เพิ่มรายการผ่อนชำระ/, 'เพิ่มรายการผ่อน');
+    // แม่แบบที่ไม่มียอดเติม [ยอดเงิน] ไว้: ส่งโดยไม่แก้ไม่ต้องเรียก AI (ไม่เสียโควตาและไม่สร้างร่าง)
+    if (body.indexOf(AMOUNT_PLACEHOLDER) >= 0) return result(text('กรุณาแทน ' + AMOUNT_PLACEHOLDER + ' ด้วยยอดเงินจริง เช่น 65 แล้วส่งใหม่ ข้อความนี้ยังไม่ถูกบันทึก'), 'template-amount-missing');
     if (body === 'ยืนยัน' || body === 'ยกเลิก') return result(text('กรุณากดปุ่ม ' + body + ' ในร่างที่ต้องการ เพื่อระบุรายการให้ถูกต้อง ข้อความนี้ยังไม่เปลี่ยนข้อมูล'), 'draft-help');
     if (body === 'รายการประจำ') return templates(call, 0);
     if (body === 'เพิ่มรายการผ่อน') { LineAccess.scope(call); return result(flex('เพิ่มแผนผ่อนชำระ', [action('กรอกแผนผ่อน', 'a=plan-form', PLAN_FORM)])); }

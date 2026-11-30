@@ -149,3 +149,25 @@ test('ai.parse: ต้องมีสิทธิ์ WRITE, ต้องมี�
   assert.match(s.post({ action: 'ai.parse', params: { text: 'ก'.repeat(501) } }).code, /^VALIDATION_/);
   assert.equal(s.requests.length, 0);
 });
+
+test('คำตอบถูกตัดเพราะเกินเพดาน token → AI_OUTPUT_TRUNCATED ทุกผู้ให้บริการ; เพดานเผื่อโมเดล reasoning', () => {
+  const cases = [
+    [{}, s => ({ code: 200, body: { choices: [{ finish_reason: 'length', message: { content: '' } }] } }), r => r.body.max_completion_tokens],
+    [{ AI_PROVIDER: 'OPENAI_COMPATIBLE', AI_BASE_URL: 'https://llm.example.com/v1' }, s => ({ code: 200, body: { choices: [{ finish_reason: 'length', message: { content: '{"intent":"TRAN' } }] } }), r => r.body.max_tokens],
+    [{ AI_PROVIDER: 'ANTHROPIC' }, s => ({ code: 200, body: { stop_reason: 'max_tokens', content: [{ type: 'tool_use', name: 'record_transaction', input: { intent: 'TRANSACTION' } }] } }), r => r.body.max_tokens],
+    [{ AI_PROVIDER: 'GEMINI' }, s => ({ code: 200, body: { candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: '{"intent":' }] } }] } }), r => r.body.generationConfig.maxOutputTokens]
+  ];
+  for (const [props, reply, limitOf] of cases) {
+    const s = setup(props);
+    s.respond(() => reply(s));
+    const res = s.post({ action: 'ai.parse', params: { text: TEXT } });
+    assert.equal(res.ok, false, JSON.stringify(props));
+    assert.equal(res.code, 'AI_OUTPUT_TRUNCATED', JSON.stringify(res));
+    assert.match(res.message, /reasoning/);
+    assert.ok(limitOf(s.requests[0]) >= 4000, 'เพดาน token ต้องเผื่อ token ที่ใช้คิด');
+  }
+  // คำตอบปกติที่หยุดตามปกติยังผ่าน
+  const ok = setup();
+  ok.respond(() => ({ code: 200, body: { choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(parsed(ok)) } }] } }));
+  assert.equal(ok.post({ action: 'ai.parse', params: { text: TEXT } }).ok, true);
+});

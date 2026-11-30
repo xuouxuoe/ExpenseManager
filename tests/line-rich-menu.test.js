@@ -249,10 +249,12 @@ test('TC-C05: expired selection context and invalid monthly/trip fields are reje
   for (const invalid of [s.budgetForm({ 'ประเภท': 'Other' }), s.budgetForm({ 'งบประมาณ': '0' }), s.budgetForm({ 'ชื่อ': '' }), s.budgetForm({ 'วันที่สิ้นสุด': '2000-01-01' }), s.budgetForm({ 'ประเภท': 'งบประมาณ', 'หมวดหมู่': '' })]) assert.match(s.send(invalid).results[0], /^error:/);
   assert.equal(s.rows('ApiDrafts').length, 0); assert.equal(s.ai.count, 0);
 });
-test('TC-C06: active monthly budgets across months, card expense and pagination; duplicate warning remains advisory', () => {
+test('TC-C06: only current-month monthly budgets are listed, card expense and pagination; duplicate warning remains advisory', () => {
   const s = setup(), ym = Number(s.ctx.Util.todayIso().slice(0,7).replace('-', '')), old = s.ctx.Validation.addMonths(ym, -1);
   s.ctx.Budgets.save({ budget_month: old, budget_name: 'เดือนก่อน', owner_id: s.owner.owner_id, amount: 100, category_ids: [s.food.category_id] }, { actor: s.actor, idempotencyKey: key() });
-  assert.ok(s.ctx.LineRichMenu.activeBudgets(s.call).some(b => b.budget_name === 'เดือนก่อน'));
+  s.ctx.Budgets.save({ budget_month: ym, budget_name: 'เดือนนี้', owner_id: s.owner.owner_id, amount: 100, category_ids: [s.food.category_id] }, { actor: s.actor, idempotencyKey: key() });
+  const listed = s.ctx.LineRichMenu.activeBudgets(s.call).map(b => b.budget_name);
+  assert.ok(listed.includes('เดือนนี้')); assert.ok(!listed.includes('เดือนก่อน'), 'งบเดือนก่อนใช้วันที่วันนี้ไม่ได้ จึงไม่แสดง');
   const b = s.eventBudget({ budget_name: 'Card spending' });
   const form = s.spendInput(b.budget_id).replace('บัญชี: KBank', 'บัญชี: Card');
   s.send(form); assert.deepEqual(s.confirm().results, ['confirmed']);
@@ -284,4 +286,30 @@ test('TC-LINE-ALIASES: actual OA menu labels open deterministic menus without AI
   assert.equal(s.ai.count,0); assert.equal(s.rows('ApiDrafts').length,0); assert.equal(s.rows('Transactions').length,0);
   assert.deepEqual(s.send(s.plan().replace(/^เพิ่มรายการผ่อน/, 'เพิ่มรายการผ่อนชำระ')).results,['draft']);
   assert.equal(s.ai.count,0); assert.equal(s.rows('PaymentPlans').length,0);
+});
+
+test('TC-FIX-TEMPLATE-CORRUPT: corrupt template setting gives clear error and is never overwritten', () => {
+  const s = setup();
+  assert.equal(s.save(s.template()).ok, true);
+  const hit = s.ctx.Database.findRowsByValue('Settings', 'description', 'LINE quick templates')[0];
+  s.ctx.Database.writeRowAt('Settings', hit.rowNumber, Object.assign({}, plain(hit.row), { setting_value: '{broken' }));
+  assert.deepEqual(s.send('รายการประจำ').results, ['error:LINE_TEMPLATES_CORRUPT']);
+  assert.match(s.last()[0].text, /แม่แบบ LINE ใน Settings เสีย/);
+  const saved = s.save(s.template({ item_name: 'ชา' }));
+  assert.equal(saved.ok, false); assert.equal(saved.code, 'LINE_TEMPLATES_CORRUPT');
+  assert.equal(s.ctx.Database.findRowsByValue('Settings', 'description', 'LINE quick templates')[0].row.setting_value, '{broken');
+  assert.equal(s.rows('Transactions').length, 0);
+});
+
+test('TC-FIX-PLACEHOLDER: template sent with [ยอดเงิน] unedited is answered without AI, quota or draft', () => {
+  const s = setup();
+  assert.equal(s.save(s.template()).ok, true);
+  s.send('รายการประจำ');
+  const fill = s.last()[0].contents.body.contents.find(x => x.action && x.action.fillInText).action.fillInText;
+  assert.match(fill, /\[ยอดเงิน\]/);
+  assert.deepEqual(s.send(fill).results, ['template-amount-missing']);
+  assert.match(s.last()[0].text, /แทน \[ยอดเงิน\] ด้วยยอดเงินจริง/);
+  assert.equal(s.ai.count, 0);
+  assert.equal(s.rows('ApiDrafts').length, 0);
+  assert.equal(s.rows('Transactions').length, 0);
 });

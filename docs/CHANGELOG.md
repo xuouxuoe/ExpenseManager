@@ -1,5 +1,15 @@
 # LINE enhancement changelog
 
+## 2026-11-30 — rich menu UX (placeholder / current-month budgets)
+
+- [ยอดเงิน] ที่ยังไม่แก้ตอบเตือนโดยไม่เรียก AI; activeBudgets ใช้ Budgets.list(เดือนนี้) + listEvents; TC-C06 ปรับตามพฤติกรรมใหม่; 348/348 PASS; local only
+
+## 2026-11-30 — review fixes (AI token budget / corrupt templates)
+
+- ตรวจโค้ด AI หลายตัว + LINE Rich Menu; แก้ 2 จุด: MAX_TOKENS 600→4000 พร้อม AI_OUTPUT_TRUNCATED และ LINE_TEMPLATES_CORRUPT สำหรับ Settings ที่เสีย
+- ข้อสงสัยเรื่องชื่อบัญชีซ้ำข้ามเจ้าของเป็น false positive: MasterData ห้ามชื่อบัญชี active ซ้ำทั้งระบบแล้ว จึงไม่แก้
+- npm test 347/347 PASS; local only ไม่ push/deploy
+
 ## 2026-11-30 18:02 — merge GitHub main
 
 - ผู้ใช้สั่งmergefeatureเข้าmain; fetchและตรวจว่าไม่มีcommitแยก จึงfast-forward eb8581b→e1a4e2eและpushorigin/main โดยไม่force/ไม่ลบbranch

@@ -1,5 +1,13 @@
 # Handover
 
+## Rich menu UX — 2026-11-30
+
+ผู้ใช้สั่งทำข้อ 1–2: LineRichMenu.onText ดัก AMOUNT_PLACEHOLDER `[ยอดเงิน]` → result template-amount-missing (ไม่ AI/draft); activeBudgets แสดง MONTHLY เฉพาะเดือนปัจจุบัน + EVENT เดิม. งบ owner ว่างไม่แสดงเป็นการตัดสินใจเดิม (PROJECT_CONTEXT) ไม่ใช่บั๊ก. 348/348 PASS; ยังไม่ commit/push/clasp push รวมงาน review fixes ก่อนหน้า
+
+## Review fixes — 2026-11-30
+
+ผู้ใช้สั่งแก้ผลตรวจ: AiService.gs MAX_TOKENS 4000 + truncated() → AI_OUTPUT_TRUNCATED; LineRichMenu.gs QuickTemplates.read ตรวจ JSON → LINE_TEMPLATES_CORRUPT (ไม่เขียนทับ); PageApiGuide เพิ่มรหัส. ข้อ "ชื่อบัญชีซ้ำข้ามเจ้าของ" ตรวจแล้วเป็นไปไม่ได้ (AccountService ห้ามชื่อ active ซ้ำ) จึงไม่แก้. npm test 347/347. ยังไม่ commit/push/clasp push; รออนุญาตผู้ใช้
+
 ## Main merge request — 2026-11-30
 
 DONE18:02: ผู้ใช้สั่งmergeGitHubเข้าmain. fetchแล้วmainเป็นancestorของfeaturebranch ไม่มีremotechangesแยก; fast-forward eb8581b→e1a4e2eและpushorigin/mainสำเร็จ remoteSHAตรงlocal. treeก่อน/หลังตรง b2f91a91cb9dc2a4b0e999f557fb0cac6d4549ea; codeเดิมที่ผ่าน345tests ไม่มีruntimechangeหรือAppsScriptdeployment. ปัจจุบันcheckoutmain/trackingoriginmain; featurebranchยังอยู่. finaldocscommitดูgitlogล่าสุด บันทึกเก่าที่บอกยังไม่mergeเป็นประวัติ ไม่ต้องmergeงานเดิมซ้ำ

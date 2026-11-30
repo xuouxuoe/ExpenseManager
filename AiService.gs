@@ -12,7 +12,10 @@
  */
 var AiParser = (function () {
   var MAX_TEXT = 500;
-  var MAX_TOKENS = 600;
+  // เพดานคำตอบ (ไม่ใช่จำนวนที่ใช้จริง): โมเดลแบบ reasoning เช่น GPT-5/o-series/Gemini 2.5 นับ token ที่ใช้คิดรวมในเพดานนี้
+  // ค่า 600 เดิมทำให้คำตอบถูกตัดก่อนได้ JSON; JSON ผลลัพธ์จริงใช้ราว 200–400 token
+  var MAX_TOKENS = 4000;
+  var TRUNCATED_MESSAGE = 'คำตอบของ AI ถูกตัดก่อนครบ (เกินเพดาน token) กรุณาลองใหม่ หรือเปลี่ยนเป็นโมเดลที่ไม่ใช้ reasoning';
   var TOOL_NAME = 'record_transaction';
   var DEFAULT_OPENAI_BASE = 'https://api.openai.com/v1';
   var BASE_URL_RE = /^https:\/\/[A-Za-z0-9.-]+(:\d{1,5})?(\/[A-Za-z0-9._~\/-]*)?$/;
@@ -193,8 +196,21 @@ var AiParser = (function () {
     }
   }
 
+  /** true เมื่อผู้ให้บริการแจ้งว่าหยุดเพราะถึงเพดาน token (ผลอาจเป็น JSON ไม่ครบหรือว่าง) */
+  function truncated(cfg, data) {
+    if (!data || typeof data !== 'object') return false;
+    if (cfg.provider === 'ANTHROPIC') return data.stop_reason === 'max_tokens';
+    if (cfg.provider === 'GEMINI') {
+      var c = (data.candidates || [])[0];
+      return !!c && c.finishReason === 'MAX_TOKENS';
+    }
+    var choice = (data.choices || [])[0];
+    return !!choice && choice.finish_reason === 'length';
+  }
+
   /** ดึง object ผลลัพธ์จากคำตอบของผู้ให้บริการแต่ละแบบ */
   function extract(cfg, data) {
+    if (truncated(cfg, data)) throw fail('AI_OUTPUT_TRUNCATED', TRUNCATED_MESSAGE);
     if (cfg.provider === 'ANTHROPIC') {
       var tool = (data.content || []).filter(function (c) { return c && c.type === 'tool_use'; })[0];
       if (tool && tool.input && typeof tool.input === 'object') return tool.input;

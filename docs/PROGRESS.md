@@ -5,6 +5,8 @@ Updated: 2026-11-30T18:02:00+07:00
 - Current Phase: 6
 - Current Task: P6-T2 (external acceptance)
 - Task Status: TESTING
+- Rich menu UX 2026-11-30: DONE local ([ยอดเงิน] ไม่เรียก AI + งบรายเดือนเฉพาะเดือนนี้); npm test 348/348; ยังไม่ commit/push
+- Review fixes 2026-11-30: DONE local (AI token budget/truncation + corrupt LINE templates); npm test 347/347; ยังไม่ push Apps Script/GitHub
 - Merge task: DONE; ผู้ใช้สั่งรวมfeature/line-rich-menu-enhancementเข้าGitHubmain. fast-forward eb8581b→e1a4e2eและpushorigin/mainสำเร็จ remoteSHAตรงlocal; treeก่อน/หลังmergeเหมือนกัน b2f91a91cb9dc2a4b0e999f557fb0cac6d4549ea. ไม่แก้AppsScript/Productiondeployment
 - Push task: DONE; ผู้ใช้ระบุทั้งAppsScript/GitHub. รวมbaselineAI/Word10ไฟล์ในcommit7767f86แล้วและpushorigin/feature/line-rich-menu-enhancement; remoteSHAตรงlocal. AppsScriptalreadyuptodateและisolatedpull42/42ตรงกัน ไม่มีmergemain/Productiondeploy
 - Current Issue: ISSUE-008/009 CLOSED หลังผู้ใช้แจ้งผลทดสอบหลังpatchว่า “ตรงแล้ว” (USER_REPORTED); fix4d4cdcf/pushHEAD42ไฟล์17:51:59/pull42ตรงกัน

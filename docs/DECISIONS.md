@@ -1,5 +1,7 @@
 # Decisions
 
+2026-11-30 (ผู้ใช้สั่ง): ข้อความที่ยังมี `[ยอดเงิน]` ตอบเตือนทันทีโดยไม่เรียก AI; เมนูใช้เงินจากงบแสดงงบรายเดือนเฉพาะเดือนปัจจุบัน (เดิมทุกเดือนที่ active) เพราะฟอร์มเติมวันที่วันนี้ ทริปคงเดิม
+
 ## ADR-007 — ID allocation and confirmation integrity
 
 2026-11-30: counter Script Properties เป็นhigh-water mark แต่ไม่เป็นหลักฐานว่าIDยังว่างหลังcopy/restore. IdSequenceอ่านMAX(counter,Sheet max ID)ครั้งเดียวต่อตารางหลังได้lock; คงcounterที่สูงกว่าเพื่อไม่ใช้เลขที่เคยจองซ้ำ. Business tablesใช้executioncache; OperationJournal/AuditLogsอ่านเฉพาะคอลัมน์PKไม่ดึงpayloadใหญ่. ยอมเพิ่มboundedIDcolumnreads2ครั้งในการเขียนทั่วไป โดยคงwritecount/TextFinder/replay budgetsเดิม (performancetestsปรับพร้อมเหตุผล)
