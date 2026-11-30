@@ -37,4 +37,8 @@ Regression ครอบคลุมชุดเดิม320กรณี รว�
 
 Real Google lock/concurrent executions, LINE native keyboard/rendering/old-client fallback, real redelivery และ production delivery: NOT_RUN. Node fault injections ใช้ single-process fake ไม่ใช่ Google atomic transaction guarantee. ไม่มี production configuration, credentials, Sheet หรือ deployment ถูกเปลี่ยน
 
+## Committed source verification
+
+TC-COMMIT-001 / REQ-X-003: git archive a9b0e3a ลง exports/rich-menu-commit-review แล้ว npm test →308PASS/0FAIL (exports/rich-menu-committed-tests.txt). สำเนานี้ไม่รวม10ไฟล์baselineที่dirty/untrackedอยู่ก่อนเริ่มงาน; 29 tests AI profilesเดิมจึงไม่อยู่ในarchive. ยืนยันว่า feature commitทำงานได้เองโดยไม่พึ่งงานAIที่ยังไม่commit. หลังแก้เฉพาะlabelPageTransactions รัน `node --test tests/html.test.js tests/line-rich-menu.test.js` →21PASS/0FAIL. สถานะPASSเป็นผลที่รันจริง ไม่รวมexternalcheck
+
 สภาพแวดล้อม: Node tests/gas-shim.js, fake Spreadsheet/Cache/UrlFetch. ไม่ใช้ฐานข้อมูลหรือ provider จริง. Race condition บน Google/real LINE layout ต้องตรวจเพิ่มใน staging; ไม่ถือว่าผ่านจาก mock

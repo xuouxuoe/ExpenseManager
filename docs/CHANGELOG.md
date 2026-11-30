@@ -1,5 +1,12 @@
 # LINE enhancement changelog
 
+## 2026-11-30 — Phase 6 / P6-T1
+
+- คู่มือภาษาไทย A/B/C พร้อมตัวอย่าง/จุดดูcode/ตั้งRichMenuด้วยตนเอง/ข้อจำกัด/release-migration-rollback checklist
+- อัปเดต Project Memoryครบ10ไฟล์ + AGENTS หลังทดสอบจริง; P6-T2 real LINE/Google ยังคงBLOCKED/NOT_RUN
+- Runtime commit a9b0e3a แยกจาก baselineงานAI; ตรวจ git archive sourceแยก308/308PASS เทียบworkingtree337/337PASS; 29 testsต่างกันเพราะงานAIเดิมไม่commit
+- PageTransactions: labelงบทั่วไปและคงmonthly IDเดิมในdropdownโดยไม่ติดป้ายปิดแล้วผิด; HTML+feature21PASS
+
 ## 2026-11-30 — Phase 1–5 / P1-T1..P5-T1
 
 - LineRichMenu.gs: LineAccess, QuickTemplates Settings CRUD, LineRichMenu router/Flex/pages/prefill/context/structured forms; no AI สำหรับ menu/postback/forms/ข้อความยืนยันยกเลิกเปล่า
