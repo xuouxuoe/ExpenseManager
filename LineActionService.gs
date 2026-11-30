@@ -11,7 +11,8 @@ var LineActions = (function () {
     var clean;
     if (action === 'PLAN') {
       LineAccess.account(p.account_id, s);
-      if (p.plan_type !== 'INSTALLMENT' || Number(p.installment_count) < 2 || (p.purchase_link && p.purchase_link !== 'NONE')) LineAccess.fail('แบบฟอร์มนี้รองรับเฉพาะแผนผ่อนที่ไม่สร้างรายการซื้อ');
+      var shapeOk = (p.plan_type === 'INSTALLMENT' && Number(p.installment_count) >= 2) || (p.plan_type === 'ONE_TIME' && Number(p.installment_count) === 1);
+      if (!shapeOk || (p.purchase_link && p.purchase_link !== 'NONE')) LineAccess.fail('แบบฟอร์มนี้รองรับเฉพาะแผนผ่อน/รอชำระครั้งเดียวที่ไม่สร้างรายการซื้อ');
       var plan = PaymentPlanner.preview(p).plan;
       clean = {};
       ['plan_type', 'purchase_date', 'item_name', 'description', 'principal_amount', 'interest_amount', 'fee_amount', 'installment_count', 'first_payment_month', 'first_saving_month', 'due_day', 'account_id', 'owner_id', 'category_id', 'note'].forEach(function (k) { clean[k] = plan[k]; });
@@ -57,11 +58,17 @@ var LineActions = (function () {
       }
       var schedules = preview.schedules;
       plan = preview.plan;
-      lines.push('แผนผ่อน — ' + p.item_name, 'รวม ' + plan.total_amount + ' บาท · ' + p.installment_count + ' งวด',
-        'งวดแรก ' + schedules[0].amount_due + ' · งวดสุดท้าย ' + schedules[schedules.length - 1].amount_due + ' บาท',
-        'ชำระ ' + schedules[0].due_date + ' ถึง ' + schedules[schedules.length - 1].due_date,
-        'บัญชี ' + plan.account_name + ' · หมวด ' + plan.category_name + ' · เจ้าของ ' + plan.owner_name,
-        'ยังไม่สร้างรายการซื้อ/ชำระเงินจริง เริ่มเก็บเดือนเดียวกับเดือนชำระ');
+      if (p.plan_type === 'ONE_TIME') {
+        lines.push('รอชำระครั้งเดียว — ' + p.item_name, 'ยอด ' + plan.total_amount + ' บาท · ครบกำหนด ' + schedules[0].due_date,
+          'บัญชี ' + plan.account_name + ' · หมวด ' + plan.category_name + ' · เจ้าของ ' + plan.owner_name,
+          'ยังไม่สร้างรายการจ่ายเงินจริง เก็บเงินเดือนเดียวกับเดือนชำระ');
+      } else {
+        lines.push('แผนผ่อน — ' + p.item_name, 'รวม ' + plan.total_amount + ' บาท · ' + p.installment_count + ' งวด',
+          'งวดแรก ' + schedules[0].amount_due + ' · งวดสุดท้าย ' + schedules[schedules.length - 1].amount_due + ' บาท',
+          'ชำระ ' + schedules[0].due_date + ' ถึง ' + schedules[schedules.length - 1].due_date,
+          'บัญชี ' + plan.account_name + ' · หมวด ' + plan.category_name + ' · เจ้าของ ' + plan.owner_name,
+          'ยังไม่สร้างรายการซื้อ/ชำระเงินจริง เริ่มเก็บเดือนเดียวกับเดือนชำระ');
+      }
     } else if (data.action === 'BUDGET') {
       lines.push('สร้าง' + (data.budget_kind === 'EVENT' ? 'ทริป/โครงการ' : 'งบรายเดือน') + ' — ' + p.budget_name, 'งบ ' + p.amount + ' บาท',
         data.budget_kind === 'EVENT' ? p.start_date + ' ถึง ' + p.end_date : 'เดือน ' + p.budget_month + ' · หมวด ' + p.category_ids.join(', '));

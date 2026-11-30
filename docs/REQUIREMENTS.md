@@ -8,6 +8,8 @@
 | REQ-A-002 | CRUD ชื่อ/type/account/category/optional amount/order/active; ป้องกัน foreign owner และ invalid master |
 | REQ-A-003 | เลือกแบบ Postback + openKeyboard/fillInText ≤300; ยังไม่ส่ง/ไม่สร้าง draft/transaction; มี copy fallback |
 | REQ-A-004 | แบ่งหน้า; disabled/deleted ไม่ให้เลือก; ข้อความที่ส่งเองใช้ AI/draft เดิม |
+| REQ-A-005 | แม่แบบประเภท PLAN (2026-11-30): หมวด EXPENSE, จำนวนงวด 2–360 หรือว่าง, ไม่รับ LOAN; เติมฟอร์ม เพิ่มรายการผ่อน แบบ deterministic ไม่ใช้ AI; สร้างแผนหลังยืนยันเท่านั้น |
+| REQ-A-006 | ฟอร์ม เพิ่มรายการรอชำระ + แม่แบบ ONE_TIME (2026-11-30): ครบกำหนดรับ สิ้นเดือนนี้/สิ้นเดือนหน้า/เดือนหน้า/YYYY-MM-DD; หมวด EXPENSE; deterministic ไม่ใช้ AI; สร้างแผน ONE_TIME 1 งวดหลังยืนยันเท่านั้น |
 | REQ-B-001 | เพิ่มรายการผ่อน เปิดแบบฟอร์ม; structured input ถูก router จับก่อน AI แม้ข้อมูลผิด |
 | REQ-B-002 | ต้องกรอก name/total/count/start/account/category; ตรวจ masters และ owner จริง; ห้ามเดาข้อมูล |
 | REQ-B-003 | preview ใช้ PaymentPlanner เดิม: satang/last installment/calendar/year/month-end; ยังไม่สร้างแผนจริง |

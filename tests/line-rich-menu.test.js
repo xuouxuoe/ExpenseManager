@@ -313,3 +313,81 @@ test('TC-FIX-PLACEHOLDER: template sent with [ยอดเงิน] unedited is
   assert.equal(s.rows('ApiDrafts').length, 0);
   assert.equal(s.rows('Transactions').length, 0);
 });
+
+test('TC-PLAN-TEMPLATE: plan template prefills installment form; send creates plan only after confirm, no AI', () => {
+  const s = setup();
+  // validation: plan uses EXPENSE category, count 2–360 or blank, no LOAN
+  assert.equal(s.save(s.template({ transaction_type: 'PLAN', category_id: s.income.category_id })).ok, false);
+  for (const n of ['1', '361', '2.5']) assert.equal(s.save(s.template({ transaction_type: 'PLAN', installment_count: n })).ok, false, n);
+  assert.equal(s.save(s.template({ transaction_type: 'PLAN', item_name: 'มือถือ', account_id: s.card.account_id, amount: '1200', installment_count: '3' })).ok, true);
+  assert.equal(s.save(s.template({ transaction_type: 'PLAN', item_name: 'ทีวี', installment_count: '' })).ok, true);
+  const items = plain(s.ctx.QuickTemplates.list(s.call));
+  assert.equal(items.find(i => i.item_name === 'มือถือ').installment_count, 3);
+  assert.equal(items.find(i => i.item_name === 'ทีวี').installment_count, '');
+  s.send('รายการประจำ');
+  const actions = s.last()[0].contents.body.contents.filter(x => x.action).map(x => x.action);
+  const full = actions.find(a => a.label === 'ผ่อน: มือถือ');
+  assert.ok(full, JSON.stringify(actions.map(a => a.label)));
+  assert.equal(full.fillInText, 'เพิ่มรายการผ่อน\nชื่อรายการ: มือถือ\nยอดรวมที่ต้องชำระ: 1200\nจำนวนงวด: 3\nวันที่เริ่มชำระ:\nบัญชี: Card\nหมวดหมู่: อาหาร\nหมายเหตุ:');
+  // blank fields are rejected by the deterministic form, never sent to AI
+  assert.match(s.send(full.fillInText).results[0], /^error:/);
+  assert.match(s.last()[0].text, /วันที่เริ่มชำระ/);
+  const blank = actions.find(a => a.label === 'ผ่อน: ทีวี').fillInText;
+  assert.match(blank, /ยอดรวมที่ต้องชำระ:\nจำนวนงวด:\n/);
+  // user fills the date and sends: draft only, plan after confirm
+  assert.deepEqual(s.send(full.fillInText.replace('วันที่เริ่มชำระ:', 'วันที่เริ่มชำระ: 2026-12-25')).results, ['draft']);
+  assert.equal(s.rows('PaymentPlans').length, 0);
+  assert.deepEqual(s.confirm().results, ['confirmed']);
+  const plans = s.rows('PaymentPlans');
+  assert.equal(plans.length, 1);
+  assert.equal(plans[0].account_id, s.card.account_id);
+  assert.equal(plans[0].installment_count, 3);
+  assert.equal(plans[0].total_amount, 1200);
+  assert.equal(s.rows('PaymentSchedules').length, 3);
+  assert.equal(s.rows('Transactions').length, 0);
+  assert.equal(s.ai.count, 0);
+  // legacy templates without installment_count still render
+  assert.equal(s.save(s.template()).ok, true);
+  s.send('รายการประจำ'); assert.equal(s.ai.count, 0);
+});
+
+test('TC-ONETIME: pending one-time payment form with due shortcuts; template; plan only after confirm, no AI', () => {
+  const s = setup(), today = s.ctx.Util.todayIso(), ym = Number(today.slice(0, 7).replace('-', ''));
+  const next = s.ctx.Validation.addMonths(ym, 1);
+  const form = (due, extra = {}) => 'เพิ่มรายการรอชำระ\n' + Object.entries({ 'ชื่อรายการ': 'ค่าประกัน', 'ยอดเงิน': '8,500', 'ครบกำหนด': due, 'บัญชี': 'Card', 'หมวดหมู่': 'อาหาร', 'หมายเหตุ': '', ...extra }).map(([k, v]) => k + ': ' + v).join('\n');
+  // menu buttons: from installment menu and from short command
+  s.send('เพิ่มรายการผ่อน');
+  const btn = s.last()[0].contents.body.contents.find(x => x.action && x.action.data === 'rm=1&a=onetime-form').action;
+  assert.equal(btn.fillInText, 'เพิ่มรายการรอชำระ\nชื่อรายการ:\nยอดเงิน:\nครบกำหนด:\nบัญชี:\nหมวดหมู่:\nหมายเหตุ:');
+  assert.deepEqual(s.send('รอชำระ').results, ['rich-menu']);
+  assert.deepEqual(s.send('rm=1&a=onetime-form', USER, true).results, ['prefill']);
+  // shortcuts → due date
+  const cases = [['สิ้นเดือนนี้', s.ctx.Validation.dueDateOf(ym, 31)], ['สิ้นเดือน หน้า', s.ctx.Validation.dueDateOf(next, 31)],
+    ['เดือนหน้า', s.ctx.Validation.dueDateOf(next, Number(today.slice(8)))], ['2027-02-15', '2027-02-15']];
+  for (const [due, expect] of cases) {
+    assert.deepEqual(s.send(form(due)).results, ['draft'], due);
+    const summary = s.last()[0].contents.body.contents[1].text;
+    assert.match(summary, /รอชำระครั้งเดียว — ค่าประกัน/);
+    assert.ok(summary.includes('ครบกำหนด ' + expect), due + ' → ' + summary);
+    s.send(s.buttons()[0].data, USER, true); // cancel
+  }
+  // invalid input rejected without AI or draft
+  const draftsBefore = s.rows('ApiDrafts').length;
+  for (const bad of [form('พรุ่งนี้ก่อนเที่ยง'), form(''), form('สิ้นเดือนนี้', { 'ยอดเงิน': 'abc' }), form('สิ้นเดือนนี้', { 'หมวดหมู่': 'เงินเดือน' })]) assert.match(s.send(bad).results[0], /^error:/);
+  assert.equal(s.rows('ApiDrafts').length, draftsBefore);
+  // confirm creates ONE_TIME plan with one schedule, no transaction
+  s.send(form('สิ้นเดือนหน้า')); assert.equal(s.rows('PaymentPlans').length, 0);
+  assert.deepEqual(s.confirm().results, ['confirmed']);
+  const plan = s.rows('PaymentPlans')[0], sch = s.rows('PaymentSchedules');
+  assert.equal(plan.plan_type, 'ONE_TIME'); assert.equal(plan.installment_count, 1); assert.equal(plan.total_amount, 8500); assert.equal(plan.account_id, s.card.account_id);
+  assert.equal(sch.length, 1); assert.equal(sch[0].payment_month, next); assert.equal(sch[0].saving_month, next); assert.equal(sch[0].due_date, s.ctx.Validation.dueDateOf(next, 31));
+  assert.equal(s.rows('Transactions').length, 0);
+  // template type ONE_TIME
+  assert.equal(s.save(s.template({ transaction_type: 'ONE_TIME', category_id: s.income.category_id })).ok, false);
+  assert.equal(s.save(s.template({ transaction_type: 'ONE_TIME', item_name: 'ค่าน้ำ', amount: '350' })).ok, true);
+  s.send('รายการประจำ');
+  const t = s.last()[0].contents.body.contents.find(x => x.action && x.action.label === 'รอชำระ: ค่าน้ำ').action;
+  assert.equal(t.fillInText, 'เพิ่มรายการรอชำระ\nชื่อรายการ: ค่าน้ำ\nยอดเงิน: 350\nครบกำหนด:\nบัญชี: KBank\nหมวดหมู่: อาหาร\nหมายเหตุ:');
+  assert.deepEqual(s.send(t.fillInText.replace('ครบกำหนด:', 'ครบกำหนด: สิ้นเดือนนี้')).results, ['draft']);
+  assert.equal(s.ai.count, 0);
+});

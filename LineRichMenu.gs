@@ -34,6 +34,14 @@ var LineAccess = (function () {
 })();
 
 var AMOUNT_PLACEHOLDER = '[ยอดเงิน]';
+/** ฟอร์มรายการรอชำระครั้งเดียว (แผน ONE_TIME) — ระบบอ่านเองไม่ใช้ AI */
+var ONE_TIME_FORM_HEAD = 'เพิ่มรายการรอชำระ';
+function oneTimeForm_(f) {
+  var v = f || {};
+  var line = function (label, value) { return '\n' + label + ':' + (value === undefined || value === '' ? '' : ' ' + value); };
+  return ONE_TIME_FORM_HEAD + line('ชื่อรายการ', v.item_name) + line('ยอดเงิน', v.amount) + line('ครบกำหนด', v.due) +
+    line('บัญชี', v.account) + line('หมวดหมู่', v.category) + line('หมายเหตุ', '');
+}
 
 var QuickTemplates = (function () {
   function key(call) { return 'line.quick.' + call.client.client_id + '.' + Util.sha256Hex(call.channelUserId).slice(0, 32); }
@@ -48,11 +56,23 @@ var QuickTemplates = (function () {
     }
     return state;
   }
+  /** หมวดของแม่แบบ: PLAN (แผนผ่อน) ใช้หมวดรายจ่าย */
+  function categoryType(type) { return type === 'PLAN' || type === 'ONE_TIME' ? 'EXPENSE' : type; }
   function form(item, call) {
     var s = LineAccess.scope(call), a = LineAccess.account(item.account_id, s);
-    var cat = LineAccess.resolve(item.category_id, 'Categories', 'category_id', 'category_name', function (c) { return c.category_type === item.transaction_type; });
-    var out = (item.transaction_type === 'INCOME' ? 'รายรับ ' : '') + item.item_name + ' ' + (item.amount === '' ? AMOUNT_PLACEHOLDER : item.amount) +
-      (item.transaction_type === 'INCOME' ? ' เข้าบัญชี ' : ' จ่ายด้วย ') + a.account_name + ' หมวด' + cat.category_name;
+    var cat = LineAccess.resolve(item.category_id, 'Categories', 'category_id', 'category_name', function (c) { return c.category_type === categoryType(item.transaction_type); });
+    var out;
+    if (item.transaction_type === 'PLAN') {
+      // เติมฟอร์ม "เพิ่มรายการผ่อน" ที่ระบบอ่านเอง (ไม่เรียก AI); ช่องที่ว่างผู้ใช้กรอกก่อนส่ง
+      out = 'เพิ่มรายการผ่อน\nชื่อรายการ: ' + item.item_name + '\nยอดรวมที่ต้องชำระ:' + (item.amount === '' ? '' : ' ' + item.amount) +
+        '\nจำนวนงวด:' + (item.installment_count ? ' ' + item.installment_count : '') + '\nวันที่เริ่มชำระ:\nบัญชี: ' + a.account_name +
+        '\nหมวดหมู่: ' + cat.category_name + '\nหมายเหตุ:';
+    } else if (item.transaction_type === 'ONE_TIME') {
+      out = oneTimeForm_({ item_name: item.item_name, amount: item.amount, account: a.account_name, category: cat.category_name });
+    } else {
+      out = (item.transaction_type === 'INCOME' ? 'รายรับ ' : '') + item.item_name + ' ' + (item.amount === '' ? AMOUNT_PLACEHOLDER : item.amount) +
+        (item.transaction_type === 'INCOME' ? ' เข้าบัญชี ' : ' จ่ายด้วย ') + a.account_name + ' หมวด' + cat.category_name;
+    }
     if (out.length > 300) LineAccess.fail('ข้อความแม่แบบยาวเกิน 300 ตัวอักษร กรุณาย่อชื่อรายการ');
     return out;
   }
@@ -71,15 +91,21 @@ var QuickTemplates = (function () {
       if (!next) {
         if (remove) { if (at < 0) LineAccess.fail('ไม่พบแม่แบบ'); state.items.splice(at, 1); }
         else {
-          var type = Validation.requireEnum(input.transaction_type, ['INCOME', 'EXPENSE'], 'transaction_type');
+          var type = Validation.requireEnum(input.transaction_type, ['INCOME', 'EXPENSE', 'PLAN', 'ONE_TIME'], 'transaction_type');
           var a = LineAccess.account(input.account_id, s);
           if (type === 'INCOME' && !Ledger.isAsset(a.account_type)) LineAccess.fail('รายรับต้องเข้าบัญชีสินทรัพย์');
           if (a.account_type === 'LOAN') LineAccess.fail('แม่แบบนี้ไม่รองรับบัญชีสินเชื่อ');
-          LineAccess.resolve(input.category_id, 'Categories', 'category_id', 'category_name', function (c) { return c.category_type === type; });
+          LineAccess.resolve(input.category_id, 'Categories', 'category_id', 'category_name', function (c) { return c.category_type === categoryType(type); });
+          var count = '';
+          if (type === 'PLAN' && !Validation.isBlank(input.installment_count)) {
+            count = Number(input.installment_count);
+            if (!Number.isInteger(count) || count < 2 || count > 360) LineAccess.fail('จำนวนงวดผ่อนต้องเป็นจำนวนเต็ม 2–360 งวด หรือเว้นว่าง');
+          }
           var item = { template_id: id || String(state.next_id++), item_name: Validation.requireText(input.item_name, 'item_name', { required: true, max: 80 }),
             transaction_type: type, account_id: a.account_id, category_id: String(input.category_id),
             amount: Validation.isBlank(input.amount) ? '' : Validation.fromSatang(Validation.toSatang(input.amount, 'amount')),
             sort_order: Number(input.sort_order || 0), is_active: input.is_active === undefined ? true : Validation.requireBoolean(input.is_active, 'is_active') };
+          if (type === 'PLAN') item.installment_count = count;
           if (!Number.isSafeInteger(item.sort_order) || Math.abs(item.sort_order) > 999999) LineAccess.fail('ลำดับต้องเป็นจำนวนเต็มไม่เกิน 999999');
           form(item, call);
           if (at < 0) state.items.push(item); else state.items[at] = item;
@@ -122,7 +148,7 @@ var LineRichMenu = (function () {
   function templates(call, n) {
     var items = QuickTemplates.list(call, true), parts = [];
     items.slice(n * SIZE, (n + 1) * SIZE).forEach(function (i) {
-      try { parts.push(action(i.item_name, 'a=template&id=' + i.template_id, QuickTemplates.form(i, call))); }
+      try { parts.push(action(({ PLAN: 'ผ่อน: ', ONE_TIME: 'รอชำระ: ' }[i.transaction_type] || '') + i.item_name, 'a=template&id=' + i.template_id, QuickTemplates.form(i, call))); }
       catch (e) { parts.push({ type: 'text', text: i.item_name + ': กรุณาแก้บัญชี/หมวด/แม่แบบในเว็บ', wrap: true, size: 'sm' }); }
     });
     if (!items.length) parts.push({ type: 'text', text: 'ยังไม่มีแม่แบบ เปิดหน้าเว็บ → แม่แบบ LINE เพื่อเพิ่มรายการของคุณ', wrap: true });
@@ -182,6 +208,14 @@ var LineRichMenu = (function () {
     if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(value)) LineAccess.fail('ยอดเงินต้องเป็นตัวเลขบาท ทศนิยมไม่เกิน 2 ตำแหน่ง');
     return Validation.fromSatang(Validation.toSatang(Number(value.replace(/,/g, '')), 'amount'));
   }
+  /** ครบกำหนด: วันที่ YYYY-MM-DD หรือคำสั้น สิ้นเดือน(นี้) / สิ้นเดือนหน้า / เดือนหน้า (วันเดียวกับวันนี้; เกินสิ้นเดือนใช้วันสุดท้าย) */
+  function dueDate(value) {
+    var v = String(value || '').replace(/\s+/g, ''), today = Util.todayIso(), ym = Number(today.slice(0, 7).replace('-', ''));
+    if (v === 'สิ้นเดือน' || v === 'สิ้นเดือนนี้') return Validation.dueDateOf(ym, 31);
+    if (v === 'สิ้นเดือนหน้า') return Validation.dueDateOf(Validation.addMonths(ym, 1), 31);
+    if (v === 'เดือนหน้า') return Validation.dueDateOf(Validation.addMonths(ym, 1), Number(today.slice(8)));
+    return Validation.requireDate(value, 'due_date');
+  }
   function structured(body, call, kind) {
     var s = LineAccess.scope(call), f, data, account, cat;
     if (kind === 'เพิ่มรายการผ่อน') {
@@ -195,6 +229,14 @@ var LineRichMenu = (function () {
         interest_amount: 0, fee_amount: 0, installment_count: Number(count), purchase_date: Util.todayIso(), first_payment_month: Number(date.slice(0, 7).replace('-', '')),
         first_saving_month: Number(date.slice(0, 7).replace('-', '')), due_day: Number(date.slice(8)), account_id: account.account_id, category_id: cat.category_id,
         owner_id: s.owner.owner_id, note: f['หมายเหตุ'] || '' } };
+    } else if (kind === ONE_TIME_FORM_HEAD) {
+      f = fields(body, ['ชื่อรายการ', 'ยอดเงิน', 'ครบกำหนด', 'บัญชี', 'หมวดหมู่', 'หมายเหตุ']);
+      var due = dueDate(required(f, 'ครบกำหนด')), dueYm = Number(due.slice(0, 7).replace('-', ''));
+      account = LineAccess.resolve(required(f, 'บัญชี'), 'Accounts', 'account_id', 'account_name'); LineAccess.account(account.account_id, s);
+      cat = LineAccess.resolve(required(f, 'หมวดหมู่'), 'Categories', 'category_id', 'category_name', function (c) { return c.category_type === 'EXPENSE'; });
+      data = { action: 'PLAN', input: { plan_type: 'ONE_TIME', item_name: required(f, 'ชื่อรายการ'), principal_amount: amount(required(f, 'ยอดเงิน')),
+        interest_amount: 0, fee_amount: 0, installment_count: 1, purchase_date: Util.todayIso(), first_payment_month: dueYm, first_saving_month: dueYm,
+        due_day: Number(due.slice(8)), account_id: account.account_id, category_id: cat.category_id, owner_id: s.owner.owner_id, note: f['หมายเหตุ'] || '' } };
     } else if (kind === 'สร้างงบ/ทริป') {
       f = fields(body, ['ประเภท', 'ชื่อ', 'งบประมาณ', 'วันที่เริ่มต้น', 'วันที่สิ้นสุด', 'หมวดหมู่', 'หมายเหตุ']);
       var type = required(f, 'ประเภท');
@@ -229,10 +271,11 @@ var LineRichMenu = (function () {
     if (body.indexOf(AMOUNT_PLACEHOLDER) >= 0) return result(text('กรุณาแทน ' + AMOUNT_PLACEHOLDER + ' ด้วยยอดเงินจริง เช่น 65 แล้วส่งใหม่ ข้อความนี้ยังไม่ถูกบันทึก'), 'template-amount-missing');
     if (body === 'ยืนยัน' || body === 'ยกเลิก') return result(text('กรุณากดปุ่ม ' + body + ' ในร่างที่ต้องการ เพื่อระบุรายการให้ถูกต้อง ข้อความนี้ยังไม่เปลี่ยนข้อมูล'), 'draft-help');
     if (body === 'รายการประจำ') return templates(call, 0);
-    if (body === 'เพิ่มรายการผ่อน') { LineAccess.scope(call); return result(flex('เพิ่มแผนผ่อนชำระ', [action('กรอกแผนผ่อน', 'a=plan-form', PLAN_FORM)])); }
+    if (body === 'เพิ่มรายการผ่อน') { LineAccess.scope(call); return result(flex('เพิ่มแผนผ่อน / รอชำระ', [action('กรอกแผนผ่อน', 'a=plan-form', PLAN_FORM), action('กรอกรายการรอชำระ (ไม่ผ่อน)', 'a=onetime-form', oneTimeForm_())])); }
+    if (body === ONE_TIME_FORM_HEAD || body === 'รอชำระ') { LineAccess.scope(call); return result(flex('เพิ่มรายการรอชำระ (ไม่ผ่อน)', [action('กรอกรายการรอชำระ', 'a=onetime-form', oneTimeForm_())])); }
     if (body === 'งบ/ทริป') { LineAccess.scope(call); return menu(); }
     var head = body.replace(/\r/g, '').split('\n')[0].trim();
-    if (['เพิ่มรายการผ่อน', 'สร้างงบ/ทริป', 'บันทึกใช้เงินจากงบ/ทริป'].indexOf(head) >= 0) return structured(body, call, head);
+    if (['เพิ่มรายการผ่อน', ONE_TIME_FORM_HEAD, 'สร้างงบ/ทริป', 'บันทึกใช้เงินจากงบ/ทริป'].indexOf(head) >= 0) return structured(body, call, head);
     return null;
   }
   function onPostback(p, call) {
@@ -246,6 +289,7 @@ var LineRichMenu = (function () {
       if (!item) LineAccess.fail('แม่แบบถูกลบหรือปิดแล้ว กรุณาเปิดเมนูใหม่');
       fill = QuickTemplates.form(item, call);
     } else if (p.a === 'plan-form') fill = PLAN_FORM;
+    else if (p.a === 'onetime-form') fill = oneTimeForm_();
     else if (p.a === 'budget-form') fill = budgetForm('งบประมาณ');
     else if (p.a === 'trip-form') fill = budgetForm('ทริป');
     else if (p.a === 'spend') { var c = getContext(p.ctx, call); fill = spendForm(LineAccess.budget(c.budget_id, LineAccess.scope(call)), p.ctx); }

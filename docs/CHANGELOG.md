@@ -1,5 +1,13 @@
 # LINE enhancement changelog
 
+## 2026-11-30 — one-time pending payments
+
+- oneTimeForm_/dueDate shortcuts ใน LineRichMenu; LineActions.validate รับ ONE_TIME 1 งวด; toPublic สรุปแบบรอชำระ; หน้าแม่แบบเพิ่มประเภท; 350/350 PASS; local only
+
+## 2026-11-30 — plan templates
+
+- QuickTemplates รองรับ transaction_type PLAN + installment_count; form() เติม PLAN_FORM; หน้าเว็บมีตัวเลือก/ช่องงวด; 349/349 PASS; local only
+
 ## 2026-11-30 — rich menu UX (placeholder / current-month budgets)
 
 - [ยอดเงิน] ที่ยังไม่แก้ตอบเตือนโดยไม่เรียก AI; activeBudgets ใช้ Budgets.list(เดือนนี้) + listEvents; TC-C06 ปรับตามพฤติกรรมใหม่; 348/348 PASS; local only

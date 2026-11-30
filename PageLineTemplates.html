@@ -11,10 +11,13 @@
     <h2 id="qt-form-title" class="font-semibold sm:col-span-2">เพิ่มแม่แบบ</h2>
     <input id="qt-id" type="hidden">
     <label class="field-label">ชื่อรายการ<input id="qt-name" class="field-input" required maxlength="80"></label>
-    <label class="field-label">ประเภท<select id="qt-type" class="field-input"><option value="EXPENSE">รายจ่าย</option><option value="INCOME">รายรับ</option></select></label>
+    <label class="field-label">ประเภท<select id="qt-type" class="field-input"><option value="EXPENSE">รายจ่าย</option><option value="INCOME">รายรับ</option><option value="PLAN">แผนผ่อน (สร้างแผนชำระ)</option><option value="ONE_TIME">รอชำระครั้งเดียว (ไม่ผ่อน)</option></select></label>
     <label class="field-label">บัญชีเริ่มต้น<select id="qt-account" class="field-input" required></select></label>
     <label class="field-label">หมวดหมู่เริ่มต้น<select id="qt-category" class="field-input" required></select></label>
-    <label class="field-label">ยอดเงิน (เว้นว่างได้)<input id="qt-amount" class="field-input" type="number" min="0.01" step="0.01"></label>
+    <label class="field-label"><span id="qt-amount-label">ยอดเงิน (เว้นว่างได้)</span><input id="qt-amount" class="field-input" type="number" min="0.01" step="0.01"></label>
+    <label id="qt-count-field" class="field-label" hidden>จำนวนงวด (เว้นว่างได้)<input id="qt-count" class="field-input" type="number" min="2" max="360" step="1"></label>
+    <p id="qt-onetime-hint" class="text-xs text-slate-500 sm:col-span-2" hidden>รอชำระครั้งเดียว: กดแม่แบบใน LINE แล้วระบบเติมฟอร์ม "เพิ่มรายการรอชำระ" ให้ กรอกครบกำหนด เช่น สิ้นเดือนนี้ / สิ้นเดือนหน้า / เดือนหน้า หรือวันที่ แล้วส่ง ระบบอ่านฟอร์มเองโดยไม่ใช้ AI และต้องกดยืนยันก่อนสร้างรายการรอชำระ</p>
+    <p id="qt-plan-hint" class="text-xs text-slate-500 sm:col-span-2" hidden>แผนผ่อน: กดแม่แบบใน LINE แล้วระบบเติมฟอร์ม "เพิ่มรายการผ่อน" ให้ กรอกวันที่เริ่มชำระ (และยอด/งวดที่ว่าง) แล้วส่ง ระบบอ่านฟอร์มเองโดยไม่ใช้ AI และต้องกดยืนยันก่อนสร้างแผน</p>
     <label class="field-label">ลำดับแสดงผล<input id="qt-order" class="field-input" type="number" min="-999999" max="999999" step="1" value="0" required></label>
     <label><input id="qt-active" type="checkbox" checked> เปิดใช้งาน</label>
     <div class="flex gap-2 sm:col-span-2"><button id="qt-save" type="submit" class="btn btn-primary">บันทึกแม่แบบ</button><button id="qt-new" type="button" class="btn btn-secondary">ล้างเพื่อเพิ่มใหม่</button></div>
@@ -30,11 +33,18 @@
     node.replaceChildren(el('option', { value: '', text: 'กรุณาเลือก' }));
     rows.forEach(function (r) { node.appendChild(el('option', { value: r[id], text: r[name] })); });
   }
-  function categories(value) { options($('category'), data.categories.filter(function (c) { return c.category_type === $('type').value; }), 'category_id', 'category_name'); if (value) $('category').value = value; }
+  function categoryType() { return $('type').value === 'PLAN' || $('type').value === 'ONE_TIME' ? 'EXPENSE' : $('type').value; }
+  function planFields() {
+    var plan = $('type').value === 'PLAN';
+    $('count-field').hidden = !plan; $('plan-hint').hidden = !plan; if (!plan) $('count').value = '';
+    $('onetime-hint').hidden = $('type').value !== 'ONE_TIME';
+    $('amount-label').textContent = plan ? 'ยอดรวมที่ต้องชำระ (เว้นว่างได้)' : 'ยอดเงิน (เว้นว่างได้)';
+  }
+  function categories(value) { planFields(); options($('category'), data.categories.filter(function (c) { return c.category_type === categoryType(); }), 'category_id', 'category_name'); if (value) $('category').value = value; }
   function reset() { $('form').reset(); $('id').value = ''; $('form-title').textContent = 'เพิ่มแม่แบบ'; categories(); }
   function edit(item) {
     $('id').value = item.template_id; $('name').value = item.item_name; $('type').value = item.transaction_type; $('account').value = item.account_id;
-    categories(item.category_id); $('amount').value = item.amount; $('order').value = item.sort_order; $('active').checked = item.is_active; $('form-title').textContent = 'แก้ไขแม่แบบ #' + item.template_id; $('name').focus();
+    categories(item.category_id); $('count').value = item.installment_count || ''; $('amount').value = item.amount; $('order').value = item.sort_order; $('active').checked = item.is_active; $('form-title').textContent = 'แก้ไขแม่แบบ #' + item.template_id; $('name').focus();
   }
   function lock(value) { busy = value; ['save', 'new', 'client', 'channel'].forEach(function (id) { $(id).disabled = value; }); $('list').querySelectorAll('button').forEach(function (b) { b.disabled = value; }); }
   function render() {
@@ -51,7 +61,7 @@
         }).catch(function (e) { message(e.message); }).finally(function () { lock(false); });
       });
       $('list').appendChild(el('div', { class: 'rounded-xl border bg-white p-3 flex flex-wrap items-center justify-between gap-2' },
-        el('span', { text: item.item_name + ' · ' + (item.amount === '' ? 'ระบุยอดตอนส่ง' : item.amount + ' บาท') + ' · ลำดับ ' + item.sort_order + ' · ' + (item.is_active ? 'เปิด' : 'ปิด') }), el('div', { class: 'flex gap-2' }, editBtn, del)));
+        el('span', { text: ({ PLAN: 'แผนผ่อน · ', ONE_TIME: 'รอชำระ · ' }[item.transaction_type] || '') + item.item_name + ' · ' + (item.transaction_type === 'PLAN' && item.installment_count ? item.installment_count + ' งวด · ' : '') + (item.amount === '' ? 'ระบุยอดตอนส่ง' : item.amount + ' บาท') + ' · ลำดับ ' + item.sort_order + ' · ' + (item.is_active ? 'เปิด' : 'ปิด') }), el('div', { class: 'flex gap-2' }, editBtn, del)));
     });
   }
   function load() {
@@ -75,7 +85,7 @@
     ev.preventDefault(); if (busy) return;
     var client = $('client').value, channel = $('channel').value;
     var input = { template_id: $('id').value, item_name: $('name').value, transaction_type: $('type').value, account_id: $('account').value,
-      category_id: $('category').value, amount: $('amount').value, sort_order: Number($('order').value), is_active: $('active').checked };
+      category_id: $('category').value, amount: $('amount').value, installment_count: $('type').value === 'PLAN' ? $('count').value : '', sort_order: Number($('order').value), is_active: $('active').checked };
     lock(true);
     submitter([client, channel, input], function (key) { return App.call('api_saveLineTemplate', client, channel, input, key); })
       .then(function () { reset(); return load(); }).catch(function (e) { message(e.message); }).finally(function () { lock(false); });

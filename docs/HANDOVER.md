@@ -1,5 +1,13 @@
 # Handover
 
+## One-time pending payments — 2026-11-30
+
+ผู้ใช้อนุมัติ: LineRichMenu.gs เพิ่ม ONE_TIME_FORM_HEAD/oneTimeForm_ + dueDate (สิ้นเดือนนี้/สิ้นเดือนหน้า/เดือนหน้า/ISO), ปุ่มในเมนู B และคำสั่ง `รอชำระ`; QuickTemplates รับ ONE_TIME; LineActionService.validate รับ ONE_TIME count 1 + สรุปร่างแยก; PageLineTemplates มีประเภทใหม่. 350/350 PASS. commit รวมกับ plan templates แล้ว แต่ยังไม่ git push/clasp push (รวม a35c124)
+
+## Plan templates — 2026-11-30
+
+ผู้ใช้เลือกแบบ A: QuickTemplates (LineRichMenu.gs) รับ type PLAN, หมวด EXPENSE, installment_count 2–360 หรือ '' ; form() คืนฟอร์ม เพิ่มรายการผ่อน ที่ structured() อ่านอยู่แล้ว; ปุ่ม `ผ่อน: …`. PageLineTemplates.html มีตัวเลือก/ช่องจำนวนงวด. ไม่มี RECURRING/ดอกเบี้ย และไม่มีแบบ B (จ่ายงวด). 349/349 PASS; ยังไม่ commit/push/clasp push; commit a35c124 (docs acceptance) ก็ยังไม่ push
+
 ## User acceptance 1edcafb — 2026-11-30
 
 ผู้ใช้แจ้ง "ทดสอบใน LINE แล้ว ใช้งานได้ปกติ" หลัง push 1edcafb. ไม่ต้องขอทดสอบ placeholder/เมนูงบเดือนนี้ซ้ำ; P6-T2 native checklist อื่นยังคงตามเดิม. docs commit นี้ยังไม่ push GitHub
