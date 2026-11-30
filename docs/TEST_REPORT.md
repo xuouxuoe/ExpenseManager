@@ -1,5 +1,9 @@
 # Test report
 
+## User-reported LINE card payment acceptance — 2026-12-01
+
+ผู้ใช้แจ้ง "ทดสอบแชตจ่ายค่าบัตรใน LINE แล้ว ใช้งานได้" (ISSUE-011; USER_REPORTED; agent ไม่เห็นหน้าจอ/Sheet). ยังไม่มีรายงานผู้ใช้: เบิกเงินสด/ดอกเบี้ย/ค่าธรรมเนียมผ่านแชต, แม่แบบแผนผ่อน, checkbox หน้ารายงาน
+
 ## User-reported transactions-page checkbox acceptance — 2026-11-30
 
 ผู้ใช้แจ้ง "ทดสอบในหน้ารายการแล้ว ใช้งานได้" หลัง push bb6c270 (USER_REPORTED; agent ไม่เห็นหน้าจอ). ยังไม่มีรายงานจากผู้ใช้สำหรับแชตเบิกเงินสด/ดอกเบี้ย/ชำระค่าบัตร และ checkbox หน้ารายงาน

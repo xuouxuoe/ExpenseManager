@@ -1,5 +1,9 @@
 # Handover
 
+## ISSUE-011 closed — 2026-12-01
+
+ผู้ใช้แจ้งแชตจ่ายค่าบัตรใน LINE ใช้งานได้. ไม่ต้องขอทดสอบซ้ำ. ยังไม่มีผล: CASH_ADVANCE/INTEREST/FEE ผ่านแชต, แม่แบบแผนผ่อน, checkbox หน้ารายงาน
+
 ## User acceptance bb6c270 — 2026-11-30
 
 ผู้ใช้แจ้ง checkbox หักหนี้/ซ่อนบัตรหน้ารายการใช้งานได้. ไม่ต้องขอทดสอบซ้ำ. ยังไม่มีผลผู้ใช้: แชต CREDIT_PAYMENT/CASH_ADVANCE/INTEREST/FEE, แม่แบบแผนผ่อน, checkbox หน้ารายงาน
