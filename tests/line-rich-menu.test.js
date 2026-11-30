@@ -391,3 +391,24 @@ test('TC-ONETIME: pending one-time payment form with due shortcuts; template; pl
   assert.deepEqual(s.send(t.fillInText.replace('ครบกำหนด:', 'ครบกำหนด: สิ้นเดือนนี้')).results, ['draft']);
   assert.equal(s.ai.count, 0);
 });
+
+test('TC-ACCOUNT-DISPLAY-NAME: LINE forms accept the account display name shown on the web, spacing/case-insensitive; unknown lists options', () => {
+  const s = setup();
+  s.ctx.MasterData.update('account', s.card.account_id, { account_name: 'Card', account_type: 'CREDIT_CARD', owner_id: s.owner.owner_id, display_name: 'KTC Visa' }, { actor: s.actor, idempotencyKey: key() });
+  const form = acc => 'เพิ่มรายการรอชำระ\nชื่อรายการ: ค่าประกัน\nยอดเงิน: 100\nครบกำหนด: สิ้นเดือนนี้\nบัญชี: ' + acc + '\nหมวดหมู่: อาหาร\nหมายเหตุ:';
+  for (const acc of ['KTC Visa', 'ktc   visa', 'Card', s.card.account_id]) {
+    assert.deepEqual(s.send(form(acc)).results, ['draft'], acc);
+    s.send(s.buttons()[0].data, USER, true);
+  }
+  assert.match(s.send(form('KTC Master')).results[0], /^error:/);
+  const msg = s.last()[0].text;
+  assert.match(msg, /ไม่พบบัญชี "KTC Master"/);
+  assert.match(msg, /เลือกจาก: .*KTC Visa/);
+  // installment form too, and template prefill uses the display name
+  assert.deepEqual(s.send(s.plan({ 'บัญชี': 'KTC Visa' })).results, ['draft']);
+  assert.equal(s.save(s.template({ transaction_type: 'ONE_TIME', item_name: 'ค่าน้ำ', account_id: s.card.account_id })).ok, true);
+  s.send('รายการประจำ');
+  const t = s.last()[0].contents.body.contents.find(x => x.action && x.action.label === 'รอชำระ: ค่าน้ำ').action;
+  assert.match(t.fillInText, /บัญชี: KTC Visa/);
+  assert.equal(s.ai.count, 0);
+});

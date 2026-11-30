@@ -16,21 +16,32 @@ var LineAccess = (function () {
     if (!row || (row.owner_id && row.owner_id !== s.owner.owner_id)) fail('บัญชีไม่เปิดใช้งานหรือเป็นของเจ้าของอื่น');
     return row;
   }
+  var LABELS = { account_name: 'บัญชี', category_name: 'หมวดหมู่' };
+  /** เทียบชื่อแบบเดียวกับ MasterData: ตัดช่องว่างหัวท้าย ช่องว่างซ้อนเหลือหนึ่ง ไม่สนตัวพิมพ์ */
+  function norm(v) { return String(v === undefined || v === null ? '' : v).trim().replace(/\s+/g, ' ').toLowerCase(); }
+  /** ชื่อที่ผู้ใช้เห็นในหน้าเว็บ: บัญชีใช้ชื่อแสดง (Settings) ถ้ามี */
+  function label(row, sheet, nameField, names) {
+    return sheet === 'Accounts' ? ((names || MasterData.displayNames())[row.account_id] || row[nameField]) : row[nameField];
+  }
   function resolve(value, sheet, idField, nameField, predicate) {
-    var v = String(value || '').trim().toLowerCase();
-    if (!v) fail('กรุณากรอก ' + nameField);
+    var v = norm(value), what = LABELS[nameField] || nameField;
+    if (!v) fail('กรุณากรอก ' + what);
     var rows = Database.readAll(sheet).rows.filter(function (r) { return r.is_active === true && (!predicate || predicate(r)); });
-    var ids = rows.filter(function (r) { return r[idField] === v; });
-    var found = ids.length ? ids : rows.filter(function (r) { return String(r[nameField]).trim().toLowerCase() === v; });
-    if (found.length !== 1) fail('ไม่พบหรือชื่อซ้ำ: ' + nameField + ' กรุณาใช้รหัสจากหน้าเว็บ');
-    return found[0];
+    var ids = rows.filter(function (r) { return String(r[idField]) === v; });
+    var names = sheet === 'Accounts' ? MasterData.displayNames() : null;
+    // ชื่อจริงหรือชื่อแสดงของบัญชีก็ได้ (หน้าเว็บแสดงชื่อแสดง)
+    var found = ids.length ? ids : rows.filter(function (r) { return norm(r[nameField]) === v || norm(label(r, sheet, nameField, names)) === v; });
+    if (found.length === 1) return found[0];
+    var options = rows.map(function (r) { return label(r, sheet, nameField, names); }).filter(function (n) { return n; }).slice(0, 15);
+    fail((found.length ? 'ชื่อ' + what + 'ซ้ำ: "' : 'ไม่พบ' + what + ' "') + String(value).trim().slice(0, 60) + '"' +
+      (options.length ? '\nเลือกจาก: ' + options.join(', ') : '') + '\nหรือใช้รหัสจากหน้าเว็บ');
   }
   function budget(id, s) {
     var b = Database.readAll('Budgets').rows.filter(function (r) { return r.budget_id === String(id) && r.is_active === true && r.owner_id === s.owner.owner_id; })[0];
     if (!b) fail('งบถูกปิด ไม่พบ หรือเป็นของเจ้าของอื่น');
     return b;
   }
-  return { scope: scope, account: account, resolve: resolve, budget: budget, fail: fail };
+  return { scope: scope, account: account, resolve: resolve, budget: budget, fail: fail, label: label };
 })();
 
 var AMOUNT_PLACEHOLDER = '[ยอดเงิน]';
@@ -61,17 +72,17 @@ var QuickTemplates = (function () {
   function form(item, call) {
     var s = LineAccess.scope(call), a = LineAccess.account(item.account_id, s);
     var cat = LineAccess.resolve(item.category_id, 'Categories', 'category_id', 'category_name', function (c) { return c.category_type === categoryType(item.transaction_type); });
-    var out;
+    var out, accName = LineAccess.label(a, 'Accounts', 'account_name');
     if (item.transaction_type === 'PLAN') {
       // เติมฟอร์ม "เพิ่มรายการผ่อน" ที่ระบบอ่านเอง (ไม่เรียก AI); ช่องที่ว่างผู้ใช้กรอกก่อนส่ง
       out = 'เพิ่มรายการผ่อน\nชื่อรายการ: ' + item.item_name + '\nยอดรวมที่ต้องชำระ:' + (item.amount === '' ? '' : ' ' + item.amount) +
-        '\nจำนวนงวด:' + (item.installment_count ? ' ' + item.installment_count : '') + '\nวันที่เริ่มชำระ:\nบัญชี: ' + a.account_name +
+        '\nจำนวนงวด:' + (item.installment_count ? ' ' + item.installment_count : '') + '\nวันที่เริ่มชำระ:\nบัญชี: ' + accName +
         '\nหมวดหมู่: ' + cat.category_name + '\nหมายเหตุ:';
     } else if (item.transaction_type === 'ONE_TIME') {
-      out = oneTimeForm_({ item_name: item.item_name, amount: item.amount, account: a.account_name, category: cat.category_name });
+      out = oneTimeForm_({ item_name: item.item_name, amount: item.amount, account: accName, category: cat.category_name });
     } else {
       out = (item.transaction_type === 'INCOME' ? 'รายรับ ' : '') + item.item_name + ' ' + (item.amount === '' ? AMOUNT_PLACEHOLDER : item.amount) +
-        (item.transaction_type === 'INCOME' ? ' เข้าบัญชี ' : ' จ่ายด้วย ') + a.account_name + ' หมวด' + cat.category_name;
+        (item.transaction_type === 'INCOME' ? ' เข้าบัญชี ' : ' จ่ายด้วย ') + accName + ' หมวด' + cat.category_name;
     }
     if (out.length > 300) LineAccess.fail('ข้อความแม่แบบยาวเกิน 300 ตัวอักษร กรุณาย่อชื่อรายการ');
     return out;

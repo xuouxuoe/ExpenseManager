@@ -1,5 +1,9 @@
 # LINE enhancement changelog
 
+## 2026-11-30 — ISSUE-010 account display names in LINE forms
+
+- LineAccess.resolve รับ display name + normalize + error พร้อมตัวเลือก; template form ใช้ display name; 351/351 PASS
+
 ## 2026-11-30 — one-time pending payments
 
 - oneTimeForm_/dueDate shortcuts ใน LineRichMenu; LineActions.validate รับ ONE_TIME 1 งวด; toPublic สรุปแบบรอชำระ; หน้าแม่แบบเพิ่มประเภท; 350/350 PASS; local only
