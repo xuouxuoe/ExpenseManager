@@ -1,5 +1,9 @@
 # Test report
 
+## User-reported ISSUE-010 acceptance — 2026-11-30
+
+ผู้ใช้แจ้ง: `บัญชี: 4` ใช้ได้; หลังปิดใช้งานบัญชีรหัส 9 (ชื่อซ้ำ) เอง `บัญชี: KTC Visa` ใช้ได้ (USER_REPORTED; agent ไม่เห็นหน้าจอ/Sheet หลังแก้)
+
 ## Push verification 3fcd6b5 — 2026-11-30
 
 git ls-remote main = 3fcd6b5 ตรง local; clasp push + pull แยก 42/42 ไม่มีต่าง; ใช้ผล npm test 353/353 ของ commit เดียวกัน. NOT_RUN: LINE จริง

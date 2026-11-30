@@ -1,5 +1,9 @@
 # Handover
 
+## ISSUE-010 closed — 2026-11-30
+
+ผู้ใช้ปิดใช้งาน Accounts รหัส 9 (KTC Visa ซ้ำกับรหัส 4) เองแล้ว ชื่อใช้ได้ใน LINE. ไม่ต้องถามซ้ำ. ข้อสังเกตที่ยังเปิด: ไม่ทราบว่าชื่อ active ซ้ำเกิดได้อย่างไร (โค้ดปกติกัน) — ถ้าพบอีกให้ตรวจการแก้ชีตตรงหรือเส้นทางสร้างบัญชีอื่น
+
 ## Push 3fcd6b5 — 2026-11-30
 
 DONE: ผู้ใช้สั่ง push ทั้งสอง (ISSUE-010 รอบ 2). backup remote ต่างเฉพาะ LineRichMenu.gs; git push main b30988d→3fcd6b5 SHA ตรง; clasp push + pull แยก 42/42 ตรง. ไม่แตะ deployment/DB_TARGET. รอผู้ใช้ยืนยัน `บัญชี: KTC Visa` ใน LINE
