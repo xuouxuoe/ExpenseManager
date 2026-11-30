@@ -1,5 +1,9 @@
 # Test report
 
+## Transactions page deduct-debt checkbox — 2026-11-30
+
+Preview (ข้อมูลจำลอง): ค่าเริ่มต้น ซ่อนบัตร ติ๊ก, หักหนี้ ไม่ติ๊ก, "ใช้ได้รวม 40,103.00 ฿ · หนี้บัตร/สินเชื่อ 1,250.75 ฿"; ติ๊กหักหนี้ → 38,852.25 (ตรงกับการ์ดหน้ารายงาน); เลิกติ๊กซ่อนบัตร → 💳 แสดง; ค่าจำไว้; 375px ไม่ล้น. `npm test` 355/355. NOT_RUN: /dev
+
 ## Push verification d64536a — 2026-11-30
 
 git ls-remote main = d64536a ตรง local; clasp push + pull แยก 42/42 ไม่มีต่าง; ใช้ผล npm test 355/355 ของ commit เดียวกัน. NOT_RUN: AI/LINE/หน้าเว็บ /dev จริง

@@ -1,5 +1,9 @@
 # Handover
 
+## Transactions page deduct-debt checkbox — 2026-11-30
+
+ผู้ใช้ต้องการ checkbox ที่หน้ารายการ: PageTransactions.html แถบยอดมี tx-balances-deduct (pref txBalances.deduct) + tx-balances-cards checkbox (pref txBalances.cards เดิม) + tx-balances-total; คำนวณเป็นสตางค์จาก accountSummary. หน้ารายงานยังมี checkbox ของตัวเอง (pref แยก). commit ในเครื่อง ยังไม่ push
+
 ## Push d64536a — 2026-11-30
 
 DONE: ผู้ใช้สั่ง push ทั้งสอง (4e4da1e แชตเบิกเงินสด/ดอกเบี้ย/ค่าธรรมเนียม + d64536a checkbox หักหนี้/ซ่อนบัตรหน้ารายงาน). backup remote ต่างเฉพาะ AiService/ApiDraftService/PageApiGuide/PageReports; git push main b5f542d→d64536a SHA ตรง; clasp push + pull แยก 42/42 ตรง. ไม่แตะ deployment/DB_TARGET

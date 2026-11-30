@@ -23,11 +23,15 @@
   </div>
 
   <section id="tx-balances" class="mt-3" aria-labelledby="tx-balances-title" hidden>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
       <h2 id="tx-balances-title" class="text-sm font-semibold text-slate-700">ยอดแต่ละบัญชีตอนนี้</h2>
       <span id="tx-balances-info-btn"></span>
-      <button id="tx-balances-cards" type="button" class="ml-auto text-xs font-medium text-indigo-600 hover:underline" hidden></button>
+      <div class="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-700">
+        <label for="tx-balances-deduct" class="inline-flex items-center gap-1.5"><input id="tx-balances-deduct" type="checkbox" class="h-4 w-4 accent-indigo-600"> หักหนี้บัตร/สินเชื่อ</label>
+        <label for="tx-balances-cards" id="tx-balances-cards-label" class="inline-flex items-center gap-1.5"><input id="tx-balances-cards" type="checkbox" class="h-4 w-4 accent-indigo-600"> <span id="tx-balances-cards-text">ซ่อนบัตร</span></label>
+      </div>
     </div>
+    <p id="tx-balances-total" class="mt-1 text-sm text-slate-700" aria-live="polite"></p>
     <div id="tx-balances-info-panel"></div>
     <ul id="tx-balances-list" class="tx-balances mt-2" aria-live="polite"></ul>
   </section>
@@ -521,23 +525,44 @@
     // ซ่อนบัตรเครดิต/บัตรกดเงินสดจากแถบยอด (ค่าเริ่มต้นซ่อน; จำค่าในเบราว์เซอร์นี้) — บัตรที่กำลังกรองอยู่ยังแสดงเสมอ
     var CARD_TYPES = { CREDIT_CARD: true, CASH_CARD: true };
     var cardsToggle = document.getElementById('tx-balances-cards');
+    var deductToggle = document.getElementById('tx-balances-deduct');
     function hideCards() { return App.pref('txBalances.cards') !== 'show'; }
-    cardsToggle.addEventListener('click', function () {
-      App.pref('txBalances.cards', hideCards() ? 'show' : 'hide');
+    cardsToggle.checked = hideCards();
+    deductToggle.checked = App.pref('txBalances.deduct') === '1';
+    cardsToggle.addEventListener('change', function () {
+      App.pref('txBalances.cards', cardsToggle.checked ? 'hide' : 'show');
       renderBalances();
     });
+    deductToggle.addEventListener('change', function () {
+      App.pref('txBalances.deduct', deductToggle.checked ? '1' : '0');
+      renderBalances();
+    });
+
+    /** ยอดรวม "ใช้ได้" ของบัญชีสินทรัพย์ (หักหนี้บัตร/สินเชื่อเมื่อเลือก) — แสดงผลเท่านั้น คำนวณเป็นสตางค์ */
+    function renderBalanceTotal(all) {
+      var sat = function (v) { return Math.round(Number(v || 0) * 100); };
+      var available = 0, debt = 0;
+      all.forEach(function (a) { if (a.is_asset) available += sat(a.available); else debt += sat(a.balance); });
+      var deduct = deductToggle.checked;
+      var value = deduct ? available - debt : available;
+      var total = document.getElementById('tx-balances-total');
+      total.textContent = '';
+      total.appendChild(el('span', { text: deduct ? 'ใช้ได้รวม (หักหนี้แล้ว) ' : 'ใช้ได้รวม ' }));
+      total.appendChild(el('span', { class: 'font-semibold ' + (value < 0 ? 'text-rose-600' : 'text-indigo-700'), text: App.formatMoney(value / 100) + ' ฿' }));
+      if (debt) total.appendChild(el('span', { class: 'text-xs text-slate-500', text: ' · หนี้บัตร/สินเชื่อ ' + App.formatMoney(debt / 100) + ' ฿' }));
+    }
 
     function renderBalances() {
       var box = document.getElementById('tx-balances');
       var list = document.getElementById('tx-balances-list');
       var all = state.accountSummary || [];
       var cardCount = all.filter(function (a) { return CARD_TYPES[a.type]; }).length;
-      var hide = hideCards();
+      var hide = cardsToggle.checked;
       var rows = hide ? all.filter(function (a) { return !CARD_TYPES[a.type] || state.filters.account === a.account_id; }) : all;
       box.hidden = !all.length;
-      cardsToggle.hidden = !cardCount;
-      cardsToggle.textContent = hide ? 'แสดงบัตร (' + cardCount + ')' : 'ซ่อนบัตร';
-      cardsToggle.setAttribute('aria-label', hide ? 'แสดงบัตรเครดิตและบัตรกดเงินสด ' + cardCount + ' ใบ' : 'ซ่อนบัตรเครดิตและบัตรกดเงินสด');
+      document.getElementById('tx-balances-cards-label').hidden = !cardCount;
+      document.getElementById('tx-balances-cards-text').textContent = 'ซ่อนบัตร (' + cardCount + ')';
+      renderBalanceTotal(all);
       list.textContent = '';
       var accountFilter = document.getElementById('tx-f-account');
       rows.forEach(function (a) {
