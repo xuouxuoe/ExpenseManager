@@ -1,5 +1,9 @@
 # Test report
 
+## Transactions balance strip card toggle — 2026-11-30
+
+Preview (ข้อมูลจำลอง): ค่าเริ่มต้นซ่อน 💳 ปุ่ม "แสดงบัตร (1)" กดแล้วแสดง/ซ่อนสลับได้และจำค่า; กรองบัญชีบัตรแล้วบัตรนั้นยังแสดง; 375px ไม่ล้นแนวนอน. `npm test` 353/353 (ไม่มี unit test UI นี้เพิ่ม). NOT_RUN: Apps Script /dev
+
 ## User-reported one-time template acceptance — 2026-11-30
 
 ผู้ใช้แจ้ง "ทดสอบแม่แบบรอชำระใน LINE แล้ว ใช้งานได้" (USER_REPORTED; agent ไม่เห็นหน้าจอ/Sheet). ยังไม่มีรายงานจากผู้ใช้สำหรับแม่แบบแผนผ่อน (PLAN) ใน LINE จริง

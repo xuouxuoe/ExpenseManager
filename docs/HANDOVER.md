@@ -1,5 +1,9 @@
 # Handover
 
+## Balance strip card toggle — 2026-11-30
+
+ผู้ใช้ขอซ่อนบัตรเครดิต/บัตรกดเงินในแถบยอดแต่ละบัญชี (อยู่หน้ารายการรับ-จ่าย ไม่ใช่หน้ารายงาน). PageTransactions.html: ปุ่ม tx-balances-cards, App.pref('txBalances.cards'), ค่าเริ่มต้นซ่อน, บัญชีที่กรองอยู่แสดงเสมอ. frontend only. commit ในเครื่อง ยังไม่ push
+
 ## User acceptance one-time template — 2026-11-30
 
 ผู้ใช้แจ้งแม่แบบรอชำระใช้งานได้ใน LINE. ไม่ต้องขอทดสอบซ้ำ; แม่แบบแผนผ่อน (PLAN) ยังไม่มีผลจากผู้ใช้

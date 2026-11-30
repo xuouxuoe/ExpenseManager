@@ -26,6 +26,7 @@
     <div class="flex items-center gap-2">
       <h2 id="tx-balances-title" class="text-sm font-semibold text-slate-700">ยอดแต่ละบัญชีตอนนี้</h2>
       <span id="tx-balances-info-btn"></span>
+      <button id="tx-balances-cards" type="button" class="ml-auto text-xs font-medium text-indigo-600 hover:underline" hidden></button>
     </div>
     <div id="tx-balances-info-panel"></div>
     <ul id="tx-balances-list" class="tx-balances mt-2" aria-live="polite"></ul>
@@ -517,11 +518,26 @@
     document.getElementById('tx-balances-info-btn').appendChild(balanceInfo.button);
     document.getElementById('tx-balances-info-panel').appendChild(balanceInfo.panel);
 
+    // ซ่อนบัตรเครดิต/บัตรกดเงินสดจากแถบยอด (ค่าเริ่มต้นซ่อน; จำค่าในเบราว์เซอร์นี้) — บัตรที่กำลังกรองอยู่ยังแสดงเสมอ
+    var CARD_TYPES = { CREDIT_CARD: true, CASH_CARD: true };
+    var cardsToggle = document.getElementById('tx-balances-cards');
+    function hideCards() { return App.pref('txBalances.cards') !== 'show'; }
+    cardsToggle.addEventListener('click', function () {
+      App.pref('txBalances.cards', hideCards() ? 'show' : 'hide');
+      renderBalances();
+    });
+
     function renderBalances() {
       var box = document.getElementById('tx-balances');
       var list = document.getElementById('tx-balances-list');
-      var rows = state.accountSummary || [];
-      box.hidden = !rows.length;
+      var all = state.accountSummary || [];
+      var cardCount = all.filter(function (a) { return CARD_TYPES[a.type]; }).length;
+      var hide = hideCards();
+      var rows = hide ? all.filter(function (a) { return !CARD_TYPES[a.type] || state.filters.account === a.account_id; }) : all;
+      box.hidden = !all.length;
+      cardsToggle.hidden = !cardCount;
+      cardsToggle.textContent = hide ? 'แสดงบัตร (' + cardCount + ')' : 'ซ่อนบัตร';
+      cardsToggle.setAttribute('aria-label', hide ? 'แสดงบัตรเครดิตและบัตรกดเงินสด ' + cardCount + ' ใบ' : 'ซ่อนบัตรเครดิตและบัตรกดเงินสด');
       list.textContent = '';
       var accountFilter = document.getElementById('tx-f-account');
       rows.forEach(function (a) {
