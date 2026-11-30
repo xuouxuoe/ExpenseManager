@@ -1,5 +1,11 @@
 # AGENTS.md — Expense Manager V2
 
+## Persistent project memory — LINE enhancement (2026-11-30)
+
+ก่อนเริ่มงานทุกครั้งต้องอ่าน `docs/PROJECT_CONTEXT.md`, `docs/REQUIREMENTS.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/PROGRESS.md`, `docs/ISSUES.md`, `docs/DECISIONS.md` และ `docs/HANDOVER.md` ตรวจ Git status และงานเดิมก่อนพัฒนาซ้ำ
+ก่อนเริ่มแต่ละ Task ให้อ่าน PROGRESS/HANDOVER และเปลี่ยนสถานะเป็น IN_PROGRESS; หลังทดสอบให้อัปเดต TEST_REPORT, docs/CHANGELOG, PROGRESS และ HANDOVER ตามผลจริง ใช้ TODO/IN_PROGRESS/BLOCKED/TESTING/DONE; ห้าม DONE หาก Acceptance Criteria ยังไม่ผ่าน
+งาน LINE ปัจจุบันได้รับอนุญาตเฉพาะพัฒนาและทดสอบ local: ห้าม push, deploy, migration จริง, เปลี่ยน credentials หรือ LINE OA Production configuration โดยไม่ได้รับคำสั่งใหม่ เก็บประวัติปัญหาและสิ่งที่ยังไม่ได้ทดสอบไว้เสมอ
+
 สถานะ: ข้อกำหนดก่อนเริ่มพัฒนา (ยังไม่ได้อนุมัติการเปลี่ยนฐานข้อมูลจริงหรือ Deploy)
 
 ## 1. Role & Responsibility
