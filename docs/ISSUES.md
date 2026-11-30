@@ -1,5 +1,17 @@
 # Issues
 
+## ISSUE-007 — external automation cannot complete schema check
+
+- พบ: 2026-11-30; Phase6/P6-T2; Status: DEFERRED
+- รายละเอียด/ผลกระทบ: remote code uploadสำเร็จแต่ยังไม่ยืนยันschema/LINEเต็มวงจรผ่านเครื่องมือ
+- Error: clasp run checkTestDatabase → storage NOT_FOUND; native LINE minimized/launchไม่แสดงtargetablewindow; browser automation input_required timeoutและsessionreset
+- Reproduce: เรียกclasp runดังกล่าว/เปิดnativeLINEผ่านCUA; ไม่จำเป็นต้องยิงธุรกรรม
+- Root cause: ยังไม่ยืนยัน เป็นข้อจำกัดช่องทางexecution/automation ไม่ใช่หลักฐานappschema defect
+- ทดลอง/ผล: CLIอ่านdeployments/pull/pushใช้ได้; editorเปิดCode.gsได้แต่ยังไม่ได้RuncheckTestDatabaseสำเร็จ; ไม่รันinitializeหรือเปลี่ยนOAuthpermissions
+- วิธีแก้ที่เลือก: ผู้ใช้ทดสอบLINEบนมือถือเอง; schemaให้ตรวจcheckTestDatabaseจากeditorหลังยืนยันชื่อฟังก์ชัน; nativeacceptanceคงNOT_RUNจนมีผล
+- ไฟล์: docs/TEST_REPORT.md,PROGRESS.md,HANDOVER.md
+- ป้องกัน: ไม่รายงานPASSจากuploadหรือUIattempt; อย่าลองlaunchLINEซ้ำโดยไม่เปลี่ยนเงื่อนไข
+
 ## ISSUE-005 — actual rich menu command labels differ
 
 - พบ: 2026-11-30; Phase6/P6-T2; Status: RESOLVED
@@ -66,6 +78,7 @@
 - Error: ไม่มี runtime error; เป็น environment/authorization constraint
 - Reproduce: local tests ใช้ tests/gas-shim.js ไม่มี LINE client หรือ Google network
 - Root cause: ขอบเขตงานห้าม push/deploy/config/DB จริง
+- Update2026-11-30: ผู้ใช้อนุญาตต่อและสลับTESTแล้ว push42ไฟล์สำเร็จ; authorizationไม่ใช่blockerปัจจุบัน แต่mobile/Googleacceptanceยังรอผลจริง
 - ทดลอง/ผล: baseline local 320 tests ผ่าน; ไม่ได้ทดสอบ external
 - ทางเลือกที่ใช้: บันทึก NOT_RUN พร้อม checklist สำหรับผู้ใช้ทดสอบ staging หลังอนุญาต
 - ไฟล์: docs/TEST_REPORT.md, USER_GUIDE.md, HANDOVER.md

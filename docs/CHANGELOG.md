@@ -1,5 +1,12 @@
 # LINE enhancement changelog
 
+## 2026-11-30 — Phase6 / P6-T2 staging preparation
+
+- อ่านremotebackupmain39/gateway2ไฟล์; พบgatewaydevelopmentHEAD+DBPRODUCTION จึงตรวจtargetก่อนเขียน ผู้ใช้สลับTESTเองและอนุญาตต่อ; UIยืนยันtest/prodไฟล์แยก
+- LineRichMenu.onText เพิ่มaliasจากRichMenuจริงAรายการที่ใช้ประจำ/Bเพิ่มรายการผ่อนชำระ + structuredheader; TC-LINE-ALIASES; commit137d7e0
+- npm test338PASS; clasp pushHEAD42ไฟล์17:14:53, isolatedpull42/42ตรงกัน; ไม่มีGitHubpush/productiondeploy/LINEOAchange/credentialschange
+- P6-T2 TESTING รอผลมือถือจากผู้ใช้; checkTestDatabaseยังไม่สำเร็จผ่านautomation (ISSUE-007) บันทึกBLOCKED/NOT_RUNตามจริง
+
 ## 2026-11-30 — Phase 6 / P6-T1
 
 - คู่มือภาษาไทย A/B/C พร้อมตัวอย่าง/จุดดูcode/ตั้งRichMenuด้วยตนเอง/ข้อจำกัด/release-migration-rollback checklist

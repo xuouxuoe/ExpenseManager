@@ -9,8 +9,8 @@
 | P4-T1 Budget creation/spending | P1-T1,P3-T1 | REQ-C-001..005; TC-C01..06,X02..04 | DONE |
 | P5-T1 Integration/regression | P2-T1,P3-T1,P4-T1 | REQ-X-002..003;337/337 + local browser | DONE |
 | P6-T1 Release docs/handover | P5-T1 | REQ-X-004; memory/user guide/release/rollback, scoped diff review | DONE |
-| P6-T2 Real LINE/staging acceptance | P6-T1, user authorization/environment | Mobile keyboard + real Sheets race/retry, external delivery | BLOCKED |
+| P6-T2 Real LINE/staging acceptance | P6-T1, user authorization/environment | HEAD push/pull42ไฟล์ผ่าน; mobileผู้ใช้ทดสอบเอง; schema/concurrencyรอผล | TESTING |
 
 ไม่ต้อง migration headers: ใช้ Settings สำหรับ template configuration และ ApiDrafts draft_json สำหรับร่างชนิดใหม่. แผน release/rollback อยู่ USER_GUIDE; local ผ่านไม่ได้แปลว่า LINE client จริงผ่านแล้ว
 
-รวม 8 Tasks: DONE7/8 (87.5% ตามจำนวน Task) งาน local ที่อนุญาตครบแล้ว; P6-T2 BLOCKED เพื่อไม่รายงาน real LINE/Google ผ่านโดยไม่ได้ทดสอบ
+รวม8Tasks:DONE7/8=87.5%; P6-T2 TESTING หลังผู้ใช้สลับTESTและอนุญาตต่อแล้ว; ไม่รายงานrealLINE/Googleผ่านทั้งหมดก่อนมีผลจริง

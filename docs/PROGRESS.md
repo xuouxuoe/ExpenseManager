@@ -1,20 +1,22 @@
 # Progress — authoritative current status
 
-Updated: 2026-11-30T17:04:00+07:00
+Updated: 2026-11-30T17:24:00+07:00
 
 - Current Phase: 6
 - Current Task: P6-T2 (external acceptance)
-- Task Status: BLOCKED
+- Task Status: TESTING
 - เสร็จ: P0..P6-T1 งาน local ทั้งหมด; npm test337/337; feature17; browser CRUD desktop/mobile และ approvals dialog smoke; isolated committed source308/308
-- กำลังทำ: ไม่มีงาน local ค้าง
-- ยังไม่เริ่ม: P6-T2 real LINE/staging; ไม่มีการข้ามข้อห้าม push/deploy/config/DB จริง
-- ติดปัญหา: real LINE/staging acceptance ไม่มี authorization ให้ push/config/DB จริง
+- กำลังทำ: P6-T2 staging; push HEAD แล้ว42ไฟล์17:14:53 และpullเทียบตรง42/42; ผู้ใช้เลือกทดสอบLINEบนมือถือเอง รอผล A/B/C/keyboard
+- ยังไม่ผ่าน: native LINE acceptance/confirm-cancel/redelivery/real concurrency/real quota; schemaบนGoogleยังไม่มีผลสำเร็จจากเครื่องมือ ห้ามรายงานPASS
+- ติดปัญหา: clasp run checkTestDatabase คืนstorage NOT_FOUND; browser automationขัดข้อง (ISSUE-007) ไม่ใช่หลักฐานว่าschemaผิด
+- Authorization ล่าสุด: ผู้ใช้สั่งดำเนินการต่อและแจ้งปรับ TEST เองแล้ว; UIอ่านยืนยัน DB_TARGET=TEST และTEST_SPREADSHEET_IDต่างจากSPREADSHEET_ID ไม่เปลี่ยนค่าให้ผู้ใช้
 - Branch: feature/line-rich-menu-enhancement
-- Commit baseline: eb8581b; audit/memory648b0c9; feature/runtime a9b0e3a; final memory commit ดู git log ล่าสุด (ไม่ฝัง hash ของไฟล์ตัวเอง)
+- Commit baseline: eb8581b; feature/runtime a9b0e3a; alias137d7e0; final memory commit ดู git log ล่าสุด (ไม่ฝังhashตัวเอง)
 - ไฟล์ใหม่/แก้ในงานนี้ commitแล้ว: LineRichMenu.gs, LineActionService.gs, PageLineTemplates.html, tests/line-rich-menu.test.js; LineService, ApiDraftService, InstallmentService, BudgetService, TransactionService, Index, Code(include whitelistเท่านั้น), PageApiGuide, PageApprovals, PageTransactions; memory docs + business-rules/database-schema
-- Next: เมื่อเจ้าของสั่งอนุญาต staging push/config/TEST DB อย่างชัดเจน จึงทำ checklist USER_GUIDE และบันทึก TC-LINE-REAL; ก่อนนั้นอ่าน memory/Git และไม่พัฒนาซ้ำ
+- Next: รับผลมือถือแล้วบันทึก TC-LINE-REAL; ตรวจ TEST schema ผ่านeditor checkTestDatabase (อ่านอย่างเดียว) หลังยืนยันชื่อฟังก์ชัน; ทดสอบconfirm/cancel/duplicate บนTESTตามchecklistก่อนอนุมัติrelease; ห้ามdeployPRODUCTIONหรือเปลี่ยนDBกลับเอง
 - Progress: DONE7/8 Tasks =87.5%; local scopeครบ; ไม่ใช่ production readiness100%
-- ทดสอบล่าสุด: npm test337PASS/0FAIL; sourceจากgit archive a9b0e3a แยกโฟลเดอร์308PASS/0FAIL (29 tests งาน AI เดิมยังไม่ commit จึงไม่อยู่ใน archive); หลังแก้ labelในPageTransactions รัน HTML+feature21PASS
+- ทดสอบล่าสุด: ก่อนpush npm test338PASS/0FAIL (feature18 รวมaliasจากOAจริง); pullหลังpush42/42เท่ากัน; pinnedmain deploymentยัง@4เหมือนก่อนpush ไม่มีGitHubpush/productiondeploy
+- Backup ignored: exports/line-staging-main-before(39ไฟล์), line-staging-gateway-before(2ไฟล์), line-staging-main-after(42ไฟล์); ไม่มีcredentialsในtracked docs
 - Git Status หลังจบ: เหลือ dirty/untracked10ไฟล์ของbaselineตามรายการด้านล่างเท่านั้น งาน LINEนี้ไม่มีไฟล์ค้างนอกcommit; exportsเป็นignored QA artifacts
 
 ## Baseline dirty files ก่อนเริ่ม (ไม่ใช่งาน session นี้)

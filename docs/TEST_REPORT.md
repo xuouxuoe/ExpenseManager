@@ -1,5 +1,21 @@
 # Test report
 
+## Staging preparation — 2026-11-30
+
+ผู้ใช้สั่งดำเนินการขั้นถัดไปและแจ้งปรับTESTเอง; ไม่ได้อนุญาตproductiondeployment. Localก่อนpush338/338PASS (เพิ่มTC-LINE-ALIASES1กรณี; featureรวม18) หลักฐานexports/line-staging-before-push-tests.txt
+
+| TC | Requirement | Expected / วิธี | Actual | Status |
+|---|---|---|---|---|
+| TC-LINE-ALIASES | REQ-A-001,REQ-B-001,REQ-X-001 | คำตามOAจริงเปิดเมนู/แบบฟอร์มก่อนAI | ชื่อยาวA/Bและstructuredheaderผ่าน ไม่มีAI/financialwriteก่อนconfirm | PASS (Node) |
+| TC-STAGE-TARGET | REQ-X-002,003 | DB_TARGET=TEST และtest/prod IDsต่างกัน | อ่านUIหลังผู้ใช้ปรับ:TEST,IDsแยก; ไม่เก็บค่าหรือcredentialsในlog/docs | PASS (read-only UI) |
+| TC-STAGE-BACKUP | REQ-X-003 | สำรองremoteก่อนpushแยกจากrepo | main39/gateway2ไฟล์ในexports/line-staging-*-before | PASS |
+| TC-STAGE-UPLOAD | REQ-X-003 | clasp pushHEAD + isolatedpullเทียบครบ | push42ไฟล์17:14:53,pull42; compare equal=true,changed/missing/extra=[] | PASS |
+| TC-STAGE-DEPLOY | REQ-X-003 | ไม่เปลี่ยนversionedproductiondeployment | mainก่อน/หลังยังHEAD+@4 ไม่มีdeployหรือLINEconfigwrite | PASS |
+| TC-STAGE-SCHEMA | REQ-X-002 | checkTestDatabaseบนGoogleจริง | CLIstorageNOT_FOUND; browserไม่ได้Runสำเร็จ | BLOCKED (ISSUE-007; ไม่ใช่schemaFAIL) |
+| TC-LINE-REAL | REQ-A-003,REQ-B-004,REQ-C-004 | มือถือmenu/keyboard/draft/confirm/cancel/duplicate/quota | ผู้ใช้เลือกทดสอบมือถือเอง ยังรอผล | NOT_RUN โดยagent; pending user report |
+
+เอกสารผลlocalด้านล่างเป็นhistoricalresultsก่อนpush. ห้ามนับupload42ไฟล์เป็นผ่านnativeLINEหรือGoogleconcurrency. Productiondata/LINEOA/credentialsไม่ได้ถูกagentเปลี่ยน; DB_TARGETเปลี่ยนโดยผู้ใช้เอง
+
 | TC | Requirement | วิธี / Expected | Actual | Status / Evidence |
 |---|---|---|---|---|
 | TC-BASE-001 | REQ-X-003 | npm test; เดิมทั้งหมดผ่าน | 320 tests, 320 pass, 0 fail | PASS; exports/rich-menu-baseline-tests.txt (local ignored) |
