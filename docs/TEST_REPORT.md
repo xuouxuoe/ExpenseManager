@@ -1,5 +1,9 @@
 # Test report
 
+## User-reported acceptance — 2026-11-30 17:55
+
+TC-USER-CONFIRM-SHEET / ISSUE-008/009 / REQ-X-002,003: หลังfix4d4cdcfและคำแนะนำส่งข้อความใหม่→ตรวจร่าง→ยืนยัน→ค้นหาtransactionIDในTEST ผู้ใช้ตอบ “ตรงแล้ว”. Result: PASS (USER_REPORTED). ไม่ได้อ่านแถวSheetหรือส่งfinancialwriteเพิ่มโดยagent; ไม่ขยายผลเป็นPASSสำหรับA/B/Cทุกเส้นทาง/realconcurrency/redelivery/quota/schema. บันทึกก่อนหน้าที่รอผลกรณีนี้ถูกแทนด้วยคำยืนยันนี้ ไม่ได้รันทดสอบcodeซ้ำเพราะเปลี่ยนเฉพาะเอกสาร
+
 ## Draft identity check — ISSUE-008
 
 TC-ID-STALE-DRAFT: fixtureเก่า62CONFIRMED + countersApiDrafts/TransactionsตามหลังSheet + ข้อความใหม่60CASH. ก่อนแก้ draftcount1แทน2 (FAILจากtestจริง); หลังแก้ได้PENDINGใหม่ตรง60/CASH,ยังไม่writeก่อนconfirm,confirmแล้วมีแถว60จริง,confirmซ้ำไม่เพิ่ม. PASS targetedline14/14. Fixtureใช้ข้อมูลจำลอง ไม่เก็บชื่อบุคคลหรือเลขบัญชีที่ผู้ใช้ส่ง

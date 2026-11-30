@@ -1,5 +1,10 @@
 # LINE enhancement changelog
 
+## 2026-11-30 17:55 — user acceptance for ISSUE-008/009
+
+- ผู้ใช้แจ้ง “ตรงแล้ว” หลังfixและการส่งข้อความใหม่; บันทึกPASS(USER_REPORTED)และปิดปัญหาConfirm/Sheetกรณีนี้
+- อัปเดตPROGRESS/HANDOVER/ISSUES/TEST_REPORT; ไม่แก้runtime/Sheetหรือpush/deployเพิ่มเติม; P6-T2ส่วนอื่นยังTESTING
+
 ## 2026-11-30 — ISSUE-008/009 local fixes
 
 - Fixcommit4d4cdcf pushHEAD42ไฟล์17:51:59และpullกลับ42/42ตรงกัน หลังuserยืนยันTESTปัจจุบัน; ไม่มีproductiondeploy/GitHubpush/Sheetmigrationหรือtransactionrepair

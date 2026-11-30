@@ -1,20 +1,20 @@
 # Progress — authoritative current status
 
-Updated: 2026-11-30T17:52:00+07:00
+Updated: 2026-11-30T17:55:00+07:00
 
 - Current Phase: 6
 - Current Task: P6-T2 (external acceptance)
 - Task Status: TESTING
-- Current Issue: ISSUE-008/009; reproducedและแก้แล้ว commit4d4cdcf; pushHEAD42ไฟล์17:51:59,pull42/42เท่ากัน; รอผู้ใช้ส่งข้อความใหม่และตรวจtransactionIDจริง
+- Current Issue: ISSUE-008/009 CLOSED หลังผู้ใช้แจ้งผลทดสอบหลังpatchว่า “ตรงแล้ว” (USER_REPORTED); fix4d4cdcf/pushHEAD42ไฟล์17:51:59/pull42ตรงกัน
 - เสร็จ: P0..P6-T1 งาน local ทั้งหมด; npm test337/337; feature17; browser CRUD desktop/mobile และ approvals dialog smoke; isolated committed source308/308
-- กำลังทำ: รอmobileverificationหลังpatch; Userยืนยันล่าสุดว่าดูTransactionsในTESTและยังตั้งTESTอยู่. uploadผ่านCLIตามauthorizationเดิม ไม่ใช้browserautomationที่ถูกหยุดในรอบก่อน
+- กำลังทำ: บันทึกuseracceptanceของกรณีConfirm/Sheet; กรณีนี้ผ่านตามรายงานผู้ใช้ ไม่ได้ทดสอบfinancialwriteเพิ่มโดยagent
 - ยังไม่ผ่าน: native LINE acceptance/confirm-cancel/redelivery/real concurrency/real quota; schemaบนGoogleยังไม่มีผลสำเร็จจากเครื่องมือ ห้ามรายงานPASS
 - ติดปัญหา: clasp run checkTestDatabase คืนstorage NOT_FOUND; browser automationขัดข้อง (ISSUE-007) ไม่ใช่หลักฐานว่าschemaผิด
 - Authorization ล่าสุด: ผู้ใช้สั่งดำเนินการต่อและแจ้งปรับ TEST เองแล้ว; UIอ่านยืนยัน DB_TARGET=TEST และTEST_SPREADSHEET_IDต่างจากSPREADSHEET_ID ไม่เปลี่ยนค่าให้ผู้ใช้
 - Branch: feature/line-rich-menu-enhancement
 - Commit baseline: eb8581b; featurea9b0e3a; alias137d7e0; integrityfix4d4cdcf; final memory commitดูgitlogล่าสุด
 - ไฟล์ใหม่/แก้ในงานนี้ commitแล้ว: LineRichMenu.gs, LineActionService.gs, PageLineTemplates.html, tests/line-rich-menu.test.js; LineService, ApiDraftService, InstallmentService, BudgetService, TransactionService, Index, Code(include whitelistเท่านั้น), PageApiGuide, PageApprovals, PageTransactions; memory docs + business-rules/database-schema
-- Next: ผู้ใช้ส่งข้อความใหม่เพื่อใช้requestIDใหม่ ไม่ใช้cardเก่าที่เคยผิด; previewต้องPENDING60ตรงบัญชี/หมวด ก่อนconfirm. หลังconfirmค้นหารหัสที่receiptแจ้งในTEST Transactions. ถ้าCOMMIT_INTEGRITYให้ตรวจเฉพาะข้อมูลอ้างอิง ไม่สร้างแทน/แก้ประวัติอัตโนมัติ
+- Next: ไม่ต้องขอให้ทดสอบISSUE-008/009ซ้ำโดยไม่มีอาการใหม่; P6-T2ยังเหลือacceptanceของA/B/Cทั้งหมด/realconcurrency/redelivery/quota/schemaตามchecklist. ไม่ถือว่าคำยืนยันกรณีนี้แปลว่าproductionreleaseผ่านทั้งหมด
 - Progress: DONE7/8 Tasks =87.5%; local scopeครบ; ไม่ใช่ production readiness100%
 - ทดสอบล่าสุด: ก่อนpush npm test338PASS/0FAIL (feature18 รวมaliasจากOAจริง); pullหลังpush42/42เท่ากัน; pinnedmain deploymentยัง@4เหมือนก่อนpush ไม่มีGitHubpush/productiondeploy
 - Diagnosticล่าสุด: full345PASS/0FAIL; stale draft counterก่อนแก้คืนCONFIRMED62สำหรับinput60 ทำซ้ำFAILได้; หลังแก้CASH60สร้างPENDINGใหม่→confirmเขียนแถวจริง→confirmซ้ำไม่เพิ่มแถว ผ่านtargeted14/14; missing/mismatchedtransactionไม่คืนsuccess

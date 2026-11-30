@@ -1,5 +1,9 @@
 # Handover
 
+## User acceptance — 2026-11-30 17:55 Asia/Bangkok
+
+ผู้ใช้ตอบ “ตรงแล้ว” หลังคำแนะนำส่งข้อความใหม่ ตรวจร่าง ยืนยันและค้นหาtransactionIDในTEST. ปิดISSUE-008/009ตามรายงานผู้ใช้ (USER_REPORTED) ไม่ต้องถามinput/output/ไฟล์หรือขอทดสอบกรณีนี้ซ้ำ. ไม่มีruntimechangeหรือpushเพิ่มเติมรอบรับผลนี้; ไม่อ้างว่าagentเห็นSheetจริงหรือทดสอบnativeA/B/C/concurrencyครบ. P6-T2รวมยังTESTINGตามchecklistที่เหลือ; ข้อความรอmobileverificationในบันทึกก่อนหน้าเป็นประวัติและถูกแทนด้วยผลนี้
+
 ## Current investigation — ISSUE-008
 
 ล่าสุดผู้ใช้ยืนยันว่าได้CONFIRMEDของรายการเก่าทันทีหลังส่งinputใหม่ ไม่ได้กดยืนยัน; ต่อมาแจ้งยืนยันแล้วไม่พบแถว และยืนยันดูTransactionsในTEST/DB_TARGETยังTEST. ไม่ต้องถามinput/output/ไฟล์ซ้ำ. ทำซ้ำในfakeด้วยstaleIDcounterได้; fixcommit4d4cdcf/full345PASS; uploadHEAD42ไฟล์17:51:59/pull42/42ตรงกันแล้ว. ไม่แก้ธุรกรรมหรือcredentials/productiondeployment
