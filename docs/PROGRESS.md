@@ -5,6 +5,7 @@ Updated: 2026-11-30T18:02:00+07:00
 - Current Phase: 6
 - Current Task: P6-T2 (external acceptance)
 - Task Status: TESTING
+- LINE acceptance หลัง 1edcafb: ผู้ใช้แจ้งใช้งานได้ปกติ (USER_REPORTED 2026-11-30)
 - Push 1edcafb 2026-11-30: DONE GitHub main (SHA ตรง) + Apps Script HEAD (pull 42/42 ตรง); ยังไม่ทดสอบ /dev/LINE จริง
 - Rich menu UX 2026-11-30: DONE local ([ยอดเงิน] ไม่เรียก AI + งบรายเดือนเฉพาะเดือนนี้); npm test 348/348; ยังไม่ commit/push
 - Review fixes 2026-11-30: DONE local (AI token budget/truncation + corrupt LINE templates); npm test 347/347; ยังไม่ push Apps Script/GitHub

@@ -1,5 +1,9 @@
 # Test report
 
+## User-reported LINE acceptance 1edcafb — 2026-11-30
+
+ผู้ใช้แจ้งว่าทดสอบใน LINE แล้ว "ใช้งานได้ปกติ" หลัง push 1edcafb (USER_REPORTED; agent ไม่ได้เห็นหน้าจอหรือ Sheet เอง ไม่ทราบรายละเอียดกรณีที่ลองครบหรือไม่). กรณีที่แนะนำ: [ยอดเงิน] ไม่แก้ → เตือนโดยไม่สร้างร่าง, เมนูงบแสดงงบรายเดือนเฉพาะเดือนนี้. ยังไม่ทดสอบ: AI reasoning model จริง/คำตอบถูกตัด, ค่าแม่แบบเสีย (ทดสอบได้เฉพาะ local)
+
 ## Push verification 1edcafb — 2026-11-30
 
 git ls-remote main = 1edcafb ตรง local. clasp push แล้ว clasp pull ลงโฟลเดอร์แยก เทียบ 42/42 ไฟล์ไม่มีต่าง (ไม่นับ CRLF). ใช้ผล npm test 348/348 ของ commit เดียวกัน. NOT_RUN: /dev, LINE native, AI provider จริง

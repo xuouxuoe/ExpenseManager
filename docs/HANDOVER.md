@@ -1,5 +1,9 @@
 # Handover
 
+## User acceptance 1edcafb — 2026-11-30
+
+ผู้ใช้แจ้ง "ทดสอบใน LINE แล้ว ใช้งานได้ปกติ" หลัง push 1edcafb. ไม่ต้องขอทดสอบ placeholder/เมนูงบเดือนนี้ซ้ำ; P6-T2 native checklist อื่นยังคงตามเดิม. docs commit นี้ยังไม่ push GitHub
+
 ## Push 1edcafb — 2026-11-30
 
 DONE: ผู้ใช้สั่ง push GitHub และ clasp push. backup remote ก่อน push (pull 42 ไฟล์ลงโฟลเดอร์แยก) ต่างจาก local เฉพาะ AiService/LineRichMenu/PageApiGuide ตาม commit. git push origin main 0be4cb5→1edcafb remote SHA ตรง local. clasp push HEAD แล้ว pull แยกเทียบ 42/42 ตรงกัน. ไม่สร้าง/อัปเดต deployment; ไม่ได้ตรวจ DB_TARGET ซ้ำในรอบนี้ (ผู้ใช้ตั้ง TEST ไว้ตามบันทึกก่อนหน้า) และยังไม่ได้ทดสอบบน /dev หรือ LINE จริง
