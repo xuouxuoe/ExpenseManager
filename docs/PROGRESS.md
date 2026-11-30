@@ -5,6 +5,7 @@ Updated: 2026-11-30T17:59:00+07:00
 - Current Phase: 6
 - Current Task: P6-T2 (external acceptance)
 - Task Status: TESTING
+- Merge task: IN_PROGRESS; ผู้ใช้สั่งรวมfeature/line-rich-menu-enhancementเข้าGitHubmain. fetchแล้วmainไม่มีcommitแยก(0/10),ใช้fast-forwardเท่านั้น คงcodeที่ผ่าน345tests ไม่แก้AppsScript/Productiondeployment
 - Push task: DONE; ผู้ใช้ระบุทั้งAppsScript/GitHub. รวมbaselineAI/Word10ไฟล์ในcommit7767f86แล้วและpushorigin/feature/line-rich-menu-enhancement; remoteSHAตรงlocal. AppsScriptalreadyuptodateและisolatedpull42/42ตรงกัน ไม่มีmergemain/Productiondeploy
 - Current Issue: ISSUE-008/009 CLOSED หลังผู้ใช้แจ้งผลทดสอบหลังpatchว่า “ตรงแล้ว” (USER_REPORTED); fix4d4cdcf/pushHEAD42ไฟล์17:51:59/pull42ตรงกัน
 - เสร็จ: P0..P6-T1 งาน local ทั้งหมด; npm test337/337; feature17; browser CRUD desktop/mobile และ approvals dialog smoke; isolated committed source308/308

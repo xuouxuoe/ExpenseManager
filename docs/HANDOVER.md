@@ -1,5 +1,9 @@
 # Handover
 
+## Main merge request — 2026-11-30
+
+ผู้ใช้สั่งmergeGitHubเข้าmain. IN_PROGRESS: fetchoriginแล้วmainเป็นancestorของfeaturebranch ไม่มีremotechangesแยก จึงใช้fast-forwardและnormalpush ไม่force/ไม่deletebranch. ไม่มีruntimechangeหรือAppsScriptdeployment; tests345จากsourceเดียวกันยังใช้ได้ ตรวจtreeก่อน/หลังmergeแทนการรันทดสอบproseซ้ำ
+
 ## Push request — 2026-11-30
 
 DONE: ผู้ใช้ระบุทั้งAppsScript/GitHub; commit7767f86รวมbaselineAI/Word10ไฟล์และREADMEล่าสุดแล้ว pushorigin/feature/line-rich-menu-enhancement(remoteSHAตรงlocal). clasp pushตอบalreadyuptodateและisolatedpull42/42เท่ากัน. npmtest345PASS. ไม่มีmergemain/forcepush/Productiondeploy. Gitworkingtreeสะอาดหลังfinaldocscommit+push; ข้อความuncommittedbaseline/ไม่มีGitHubpushด้านล่างเป็นประวัติที่ถูกแทนด้วยผลนี้ ไม่ต้องcommitหรือpushซ้ำโดยไม่มีการเปลี่ยนแปลง. exports/clasp/credentialsยังignored; latestcommitดูgitlog
