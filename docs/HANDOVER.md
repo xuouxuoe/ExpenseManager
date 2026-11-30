@@ -1,5 +1,9 @@
 # Handover
 
+## Push bb6c270 — 2026-11-30
+
+DONE: ผู้ใช้สั่ง push ทั้งสอง (checkbox หักหนี้/ซ่อนบัตรหน้ารายการ). backup remote ต่างเฉพาะ PageTransactions.html; git push main a5255d0→bb6c270 SHA ตรง; clasp push + pull แยก 42/42 ตรง. ไม่แตะ deployment/DB_TARGET
+
 ## Transactions page deduct-debt checkbox — 2026-11-30
 
 ผู้ใช้ต้องการ checkbox ที่หน้ารายการ: PageTransactions.html แถบยอดมี tx-balances-deduct (pref txBalances.deduct) + tx-balances-cards checkbox (pref txBalances.cards เดิม) + tx-balances-total; คำนวณเป็นสตางค์จาก accountSummary. หน้ารายงานยังมี checkbox ของตัวเอง (pref แยก). commit ในเครื่อง ยังไม่ push
