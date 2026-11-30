@@ -341,3 +341,50 @@ test('จ่ายค่าบัตร: EXPENSE+to_account บัตร แล�
   // schema ของ AI มี CREDIT_PAYMENT และ prompt อธิบาย
   assert.ok(s.ctx.AiParser.outputSchema().properties.transaction_type.enum.includes('CREDIT_PAYMENT'));
 });
+
+test('เบิกเงินสดจากบัตร/ดอกเบี้ย/ค่าธรรมเนียมผ่านแชต; เบิกเงินสดไม่เป็นรายรับ/สุทธิ และยอดบัตรไม่อยู่ใน "ใช้ได้"', () => {
+  const s = setup();
+  const req = () => ({ actor: { actorId: 'owner@example.com' }, idempotencyKey: key() });
+  const card = plain(s.ctx.MasterData.create('account', { account_name: 'TTB Cash', account_type: 'CASH_CARD' }, req()));
+  const interestCat = plain(s.ctx.MasterData.create('category', { category_name: 'ดอกเบี้ย', category_type: 'EXPENSE' }, req()));
+  const base = { intent: 'TRANSACTION', transaction_date: null, owner: null, description: null, note: null, message: null, budget: null };
+  const confirmLast = () => s.send([s.postback(s.buttonsOf(s.lastReply().messages[0])[1].data)]);
+  const summaryText = () => s.lastReply().messages[0].contents.body.contents[1].text;
+  const before = plain(s.ctx.Transactions.list({}).summary);
+  const availableBefore = plain(s.ctx.FinanceReports.dashboard({})).accountTotals.available;
+
+  // AI จัดเป็นรายรับ (กดเงินจากบัตรเข้า KBank) → แปลงเป็นเบิกเงินสด ไม่มีหมวด
+  s.ai.reply = { ...base, transaction_type: 'INCOME', amount: 5000, from_account: card.account_id, to_account: s.kbank.account_id, category: null, item_name: 'กดเงิน TTB Cash' };
+  s.send([s.textEvent('กดเงินจากบัตร TTB Cash 5000 เข้า KBank')]);
+  assert.match(summaryText(), /เบิกเงินสดจากบัตร\/รับเงินกู้ 5,?000\.00 บาท/);
+  assert.match(summaryText(), /จาก TTB Cash → KBank/);
+  confirmLast();
+  let tx = s.rows('Transactions').at(-1);
+  assert.equal(tx.transaction_type, 'CASH_ADVANCE'); assert.equal(tx.category_id, '');
+
+  // ดอกเบี้ยบนบัตร: เป็นรายจ่าย ต้องมีหมวด และไม่ใช้บัญชีเริ่มต้น
+  s.ai.reply = { ...base, transaction_type: 'INTEREST', amount: 120, from_account: null, to_account: null, category: interestCat.category_id, item_name: 'ดอกเบี้ยบัตร' };
+  s.send([s.textEvent('ดอกเบี้ยบัตร 120')]);
+  assert.match(s.lastReply().messages[0].text, /from_account \(บัญชีหรือบัตรที่ถูกคิดดอกเบี้ย\)/);
+  s.ai.reply = { ...s.ai.reply, from_account: card.account_id };
+  s.send([s.textEvent('ดอกเบี้ยบัตร TTB Cash 120')]);
+  assert.match(summaryText(), /ดอกเบี้ย 120\.00 บาท/); assert.match(summaryText(), /หมวด ดอกเบี้ย/);
+  confirmLast();
+  s.ai.reply = { ...base, transaction_type: 'FEE', amount: 30, from_account: card.account_id, to_account: null, category: interestCat.category_id, item_name: 'ค่าธรรมเนียม' };
+  s.send([s.textEvent('ค่าธรรมเนียมบัตร TTB Cash 30')]);
+  assert.match(summaryText(), /ค่าธรรมเนียม 30\.00 บาท/);
+  confirmLast();
+  assert.deepEqual(s.rows('Transactions').slice(-2).map(t => t.transaction_type), ['INTEREST', 'FEE']);
+
+  // ผลรวม: เบิกเงินสดไม่เพิ่มรายรับ; ดอกเบี้ย+ค่าธรรมเนียมเป็นรายจ่าย 150
+  const after = plain(s.ctx.Transactions.list({}).summary);
+  assert.equal(after.income, before.income);
+  assert.equal(Math.round((after.expense - before.expense) * 100), 15000);
+  assert.equal(Math.round((after.net - before.net) * 100), -15000);
+  // ใช้ได้เพิ่มเฉพาะเงินสดจริงที่เข้า KBank (5000) ยอดหนี้บัตรไม่ถูกนับ; หนี้บัตร = 5000 + 120 + 30
+  const dash = plain(s.ctx.FinanceReports.dashboard({}));
+  assert.equal(Math.round((dash.accountTotals.available - availableBefore) * 100), 500000);
+  const cardRow = plain(s.ctx.Transactions.accountSummary()).find(a => a.account_id === card.account_id);
+  assert.equal(cardRow.balance, 5150); assert.equal(cardRow.available, null);
+  assert.ok(s.ctx.AiParser.outputSchema().properties.transaction_type.enum.includes('CASH_ADVANCE'));
+});

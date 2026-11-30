@@ -355,7 +355,7 @@ LINE "ยอดเดือนนี้" ──> Make ──(5) summary.month / 
 }
 ```
 
-- `transaction_type`: INCOME, EXPENSE, TRANSFER, CREDIT_PURCHASE, CREDIT_PAYMENT (เพิ่ม 2026-11-30: ชำระค่าบัตร/หนี้ from = สินทรัพย์ to = บัตร/สินเชื่อ ไม่ใช้หมวด; EXPENSE/TRANSFER ที่ปลายทางเป็นบัตร/สินเชื่อจะถูกแปลงเป็น CREDIT_PAYMENT ในร่าง)
+- `transaction_type`: INCOME, EXPENSE, TRANSFER, CREDIT_PURCHASE, CREDIT_PAYMENT (เพิ่ม 2026-11-30: ชำระค่าบัตร/หนี้ from = สินทรัพย์ to = บัตร/สินเชื่อ ไม่ใช้หมวด; EXPENSE/TRANSFER ที่ปลายทางเป็นบัตร/สินเชื่อจะถูกแปลงเป็น CREDIT_PAYMENT ในร่าง), CASH_ADVANCE (from = บัตร/สินเชื่อ to = สินทรัพย์ ไม่ใช้หมวด ไม่ใช่รายรับ; INCOME/TRANSFER ที่ต้นทางเป็นบัตร/สินเชื่อถูกแปลงให้), INTEREST, FEE (from ต้องระบุเอง ไม่ใช้บัญชีเริ่มต้น; หมวด EXPENSE) — เพิ่ม 2026-11-30
 - บัญชี/หมวด/เจ้าของ ส่งเป็น ID หรือชื่อก็ได้; ว่าง = ใช้ค่าเริ่มต้นของ client (ข้อ 7)
 - วันที่ว่าง = วันนี้ (Asia/Bangkok)
 - ไม่รับ `*_name`, `source`, `created_at` จาก client; `source` = `AI`

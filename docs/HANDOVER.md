@@ -1,5 +1,9 @@
 # Handover
 
+## Chat cash advance / interest / fee — 2026-11-30
+
+ApiDrafts.TYPES + CASH_ADVANCE/INTEREST/FEE (DEFAULT_SIDE CASH_ADVANCE=to; INTEREST/FEE ไม่มี default), แปลง INCOME/TRANSFER จากบัตร→CASH_ADVANCE, หมวดใช้ตาม Transactions.RULES; prompt AI อธิบาย. ผู้ใช้ขอไม่ให้ยอดบัตรรวมในรายรับ/สุทธิ/ใช้ได้: ตรวจแล้วโค้ดเดิมไม่รวม (Ledger.ASSET = CASH/BANK/E_WALLET) เทสต์ยืนยัน; เงินที่เบิกจากบัตรเข้าบัญชีสินทรัพย์ยังนับใน "ใช้ได้" ตามจริง — รอผู้ใช้ตัดสินใจว่าจะให้หักหนี้ออกหรือไม่ (ยังไม่ทำ checkbox). 355/355; commit ในเครื่อง ยังไม่ push
+
 ## Push 0f32113 — 2026-11-30
 
 DONE: ผู้ใช้สั่ง push ทั้งสอง (ISSUE-011 ชำระค่าบัตรผ่านแชต). backup remote ต่างเฉพาะ AiService/ApiDraftService/PageApiGuide; git push main bdc9941→0f32113 SHA ตรง; clasp push + pull แยก 42/42 ตรง. ไม่แตะ deployment/DB_TARGET. รอผู้ใช้ลอง "จ่ายค่าบัตร" ใน LINE

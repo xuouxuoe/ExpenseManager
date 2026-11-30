@@ -15,7 +15,7 @@ var ApiDrafts = (function () {
   var SHEET = 'ApiDrafts';
   var TTL_MS = 24 * 60 * 60 * 1000;
   var TOKEN_RE = /^[a-f0-9]{32}$/;
-  var TYPES = ['INCOME', 'EXPENSE', 'TRANSFER', 'CREDIT_PURCHASE', 'CREDIT_PAYMENT'];
+  var TYPES = ['INCOME', 'EXPENSE', 'TRANSFER', 'CREDIT_PURCHASE', 'CREDIT_PAYMENT', 'CASH_ADVANCE', 'INTEREST', 'FEE'];
   var PARAM_KEYS = ['transaction_type', 'transaction_date', 'amount', 'from_account', 'to_account', 'category', 'owner',
     'item_name', 'description', 'note', 'source_text', 'budget'];
   var PLAN = 'PAYMENT_PLAN';
@@ -23,8 +23,10 @@ var ApiDrafts = (function () {
     'fee_amount', 'installment_count', 'purchase_date', 'first_saving_month', 'first_payment_month', 'due_day', 'note', 'source_text'];
   var PLAN_LABEL = { INSTALLMENT: 'แผนผ่อนชำระ', ONE_TIME: 'แผนรอชำระครั้งเดียว', RECURRING: 'แผนรายจ่ายประจำ' };
   /** บัญชีหลักของแต่ละประเภทที่ใช้ default_account_id ของการเชื่อมต่อเมื่อไม่ระบุ */
-  var DEFAULT_SIDE = { INCOME: 'to', EXPENSE: 'from', TRANSFER: 'from', CREDIT_PURCHASE: 'from', CREDIT_PAYMENT: 'from' };
-  var TYPE_LABEL = { INCOME: 'รายรับ', EXPENSE: 'รายจ่าย', TRANSFER: 'โอนเงิน', CREDIT_PURCHASE: 'ซื้อด้วยบัตร', CREDIT_PAYMENT: 'ชำระค่าบัตร/หนี้' };
+  // ดอกเบี้ย/ค่าธรรมเนียมไม่ใช้บัญชีเริ่มต้น: ต้องระบุบัญชี/บัตรที่ถูกคิดเอง
+  var DEFAULT_SIDE = { INCOME: 'to', EXPENSE: 'from', TRANSFER: 'from', CREDIT_PURCHASE: 'from', CREDIT_PAYMENT: 'from', CASH_ADVANCE: 'to' };
+  var TYPE_LABEL = { INCOME: 'รายรับ', EXPENSE: 'รายจ่าย', TRANSFER: 'โอนเงิน', CREDIT_PURCHASE: 'ซื้อด้วยบัตร', CREDIT_PAYMENT: 'ชำระค่าบัตร/หนี้',
+    CASH_ADVANCE: 'เบิกเงินสดจากบัตร/รับเงินกู้', INTEREST: 'ดอกเบี้ย', FEE: 'ค่าธรรมเนียม' };
   var STATUS_LABEL = { CONFIRMED: 'ยืนยันแล้ว', CANCELLED: 'ถูกยกเลิกแล้ว', EXPIRED: 'หมดอายุแล้ว', FAILED: 'บันทึกไม่ได้แล้ว' };
 
   function invalid(code, field, message, extra) {
@@ -129,24 +131,26 @@ var ApiDrafts = (function () {
     // จ่ายค่าบัตร/หนี้ที่ถูกจัดเป็นรายจ่าย/โอนแต่ปลายทางเป็นบัตรหรือสินเชื่อ → ชำระค่าบัตร (CREDIT_PAYMENT)
     // ไม่รับรู้รายจ่ายซ้ำ (AGENTS.md §7.3); ผู้ใช้ยังเห็นประเภทในร่างและต้องกดยืนยัน
     if ((type === 'EXPENSE' || type === 'TRANSFER') && to && isLiability(m.accounts, to) && (!from || !isLiability(m.accounts, from))) type = 'CREDIT_PAYMENT';
+    // กดเงินจากบัตร/รับเงินกู้ที่ถูกจัดเป็นรายรับ/โอน → เบิกเงินสด (CASH_ADVANCE) ไม่ใช่รายรับ (AGENTS.md §7.3)
+    if ((type === 'INCOME' || type === 'TRANSFER') && from && isLiability(m.accounts, from) && (!to || !isLiability(m.accounts, to))) type = 'CASH_ADVANCE';
     var side = DEFAULT_SIDE[type];
     if (client.default_account_id) {
       if (side === 'from' && !from) from = client.default_account_id;
       if (side === 'to' && !to) to = client.default_account_id;
     }
-    var wantCategory = type === 'INCOME' ? 'INCOME' : (type === 'TRANSFER' ? '' : 'EXPENSE');
-    var categories = wantCategory ? m.categories.filter(function (c) { return c.category_type === wantCategory; }) : m.categories;
-    var category = resolve(src.category, categories, 'category_id', ['category_name'], 'category', 'หมวดหมู่');
+    var rule = Transactions.RULES[type];
+    // ประเภทที่ไม่ใช้หมวด (โอน/ชำระค่าบัตร/เบิกเงินสด): ไม่ส่งหมวดต่อ แทนที่จะปฏิเสธทั้งรายการ
+    var wantCategory = rule.category || '';
+    var categories = wantCategory ? m.categories.filter(function (c) { return c.category_type === wantCategory; }) : [];
+    var category = wantCategory ? resolve(src.category, categories, 'category_id', ['category_name'], 'category', 'หมวดหมู่') : '';
     var budget = resolve(src.budget, m.budgets, 'budget_id', ['budget_name'], 'budget', 'งบทริป');
     var budgetRow = budget ? m.budgets.filter(function (b) { return b.budget_id === budget; })[0] : null;
     // งบที่ระบุเจ้าของ: ใช้เจ้าของของงบเมื่อไม่ได้ระบุ owner (Transactions.validate ยังตรวจให้ตรงกันอีกชั้น)
     var owner = resolve(src.owner, m.owners, 'owner_id', ['owner_name'], 'owner', 'เจ้าของ') ||
       (budgetRow && budgetRow.owner_id) || client.default_owner_id || '';
     // แจ้งด้วยชื่อฟิลด์ของ API (ไม่ใช่ *_id ภายใน) และบอกทางแก้เมื่อไม่มีค่าเริ่มต้น
-    var rule = Transactions.RULES[type];
-    // ประเภทที่ไม่ใช้หมวด (ชำระค่าบัตร/โอน): ไม่ส่งหมวดต่อ แทนที่จะปฏิเสธทั้งรายการ
-    if (!rule.category) category = '';
-    if (rule.from && !from) throw invalid('REQUIRED', 'from_account', 'กรุณาระบุ from_account (บัญชีต้นทาง) หรือตั้งบัญชีเริ่มต้นของการเชื่อมต่อ');
+    if (rule.from && !from) throw invalid('REQUIRED', 'from_account', side === 'from' ? 'กรุณาระบุ from_account (บัญชีต้นทาง) หรือตั้งบัญชีเริ่มต้นของการเชื่อมต่อ' :
+      'กรุณาระบุ from_account (' + (type === 'CASH_ADVANCE' ? 'บัตร/สินเชื่อที่เบิกเงิน' : 'บัญชีหรือบัตรที่ถูกคิด' + TYPE_LABEL[type]) + ')');
     if (rule.to && !to) throw invalid('REQUIRED', 'to_account', 'กรุณาระบุ to_account (บัญชีปลายทาง)' + (side === 'to' ? ' หรือตั้งบัญชีเริ่มต้นของการเชื่อมต่อ' : ''));
     if (rule.category && !category) {
       throw invalid('REQUIRED', 'category', 'กรุณาระบุ category (หมวดหมู่' + (rule.category === 'INCOME' ? 'รายรับ' : 'รายจ่าย') + ')',

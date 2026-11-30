@@ -1,5 +1,9 @@
 # Test report
 
+## Chat cash advance / interest / fee — 2026-11-30
+
+`npm test` 355 PASS/0 FAIL. ใหม่: AI ตอบ INCOME จากบัตรกดเงินสดเข้า KBank → ร่าง เบิกเงินสดจากบัตร/รับเงินกู้ ไม่มีหมวด → CASH_ADVANCE; INTEREST ไม่มี from → แจ้งให้ระบุบัตรที่ถูกคิด, มี from → ร่าง ดอกเบี้ย พร้อมหมวด; FEE เช่นกัน. ผลรวม: รายรับไม่เปลี่ยน รายจ่าย/สุทธิเปลี่ยน 150 (ดอกเบี้ย+ค่าธรรมเนียม); "ใช้ได้" เพิ่มเฉพาะเงินสด 5000 ที่เข้า KBank; บัตรมีหนี้ 5150 และไม่มีค่า available. NOT_RUN: AI/LINE จริง
+
 ## Push verification 0f32113 — 2026-11-30
 
 git ls-remote main = 0f32113 ตรง local; clasp push + pull แยก 42/42 ไม่มีต่าง; ใช้ผล npm test 354/354 ของ commit เดียวกัน. NOT_RUN: AI/LINE จริง
