@@ -1,5 +1,9 @@
 # Handover
 
+## Reports deduct-debt checkbox — 2026-11-30
+
+ผู้ใช้ขอ checkbox หักหนี้: PageReports.html accountsCard มี fr-deduct-debt (available − liabilities) และ fr-hide-cards; App.pref reports.deductDebt/reports.hideCards; frontend only. หมายเหตุ: คำขอ "ซ่อนบัตร" ครั้งก่อนผู้ใช้พูดถึงหน้ารายงาน แต่รอบนั้นทำที่แถบยอดหน้ารายการ — รอบนี้เพิ่มที่การ์ดหน้ารายงานด้วย. commit ในเครื่อง ยังไม่ push (รวม 4e4da1e)
+
 ## Chat cash advance / interest / fee — 2026-11-30
 
 ApiDrafts.TYPES + CASH_ADVANCE/INTEREST/FEE (DEFAULT_SIDE CASH_ADVANCE=to; INTEREST/FEE ไม่มี default), แปลง INCOME/TRANSFER จากบัตร→CASH_ADVANCE, หมวดใช้ตาม Transactions.RULES; prompt AI อธิบาย. ผู้ใช้ขอไม่ให้ยอดบัตรรวมในรายรับ/สุทธิ/ใช้ได้: ตรวจแล้วโค้ดเดิมไม่รวม (Ledger.ASSET = CASH/BANK/E_WALLET) เทสต์ยืนยัน; เงินที่เบิกจากบัตรเข้าบัญชีสินทรัพย์ยังนับใน "ใช้ได้" ตามจริง — รอผู้ใช้ตัดสินใจว่าจะให้หักหนี้ออกหรือไม่ (ยังไม่ทำ checkbox). 355/355; commit ในเครื่อง ยังไม่ push
