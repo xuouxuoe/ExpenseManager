@@ -1,5 +1,9 @@
 # Handover
 
+## Push 1edcafb — 2026-11-30
+
+DONE: ผู้ใช้สั่ง push GitHub และ clasp push. backup remote ก่อน push (pull 42 ไฟล์ลงโฟลเดอร์แยก) ต่างจาก local เฉพาะ AiService/LineRichMenu/PageApiGuide ตาม commit. git push origin main 0be4cb5→1edcafb remote SHA ตรง local. clasp push HEAD แล้ว pull แยกเทียบ 42/42 ตรงกัน. ไม่สร้าง/อัปเดต deployment; ไม่ได้ตรวจ DB_TARGET ซ้ำในรอบนี้ (ผู้ใช้ตั้ง TEST ไว้ตามบันทึกก่อนหน้า) และยังไม่ได้ทดสอบบน /dev หรือ LINE จริง
+
 ## Rich menu UX — 2026-11-30
 
 ผู้ใช้สั่งทำข้อ 1–2: LineRichMenu.onText ดัก AMOUNT_PLACEHOLDER `[ยอดเงิน]` → result template-amount-missing (ไม่ AI/draft); activeBudgets แสดง MONTHLY เฉพาะเดือนปัจจุบัน + EVENT เดิม. งบ owner ว่างไม่แสดงเป็นการตัดสินใจเดิม (PROJECT_CONTEXT) ไม่ใช่บั๊ก. 348/348 PASS; ยังไม่ commit/push/clasp push รวมงาน review fixes ก่อนหน้า

@@ -1,5 +1,9 @@
 # Test report
 
+## Push verification 1edcafb — 2026-11-30
+
+git ls-remote main = 1edcafb ตรง local. clasp push แล้ว clasp pull ลงโฟลเดอร์แยก เทียบ 42/42 ไฟล์ไม่มีต่าง (ไม่นับ CRLF). ใช้ผล npm test 348/348 ของ commit เดียวกัน. NOT_RUN: /dev, LINE native, AI provider จริง
+
 ## Rich menu UX fixes — 2026-11-30
 
 `npm test` 348 PASS/0 FAIL. ใหม่ TC-FIX-PLACEHOLDER: ส่งแม่แบบที่ยังมี [ยอดเงิน] → ตอบ template-amount-missing ไม่เรียก AI ไม่มี ApiDrafts/Transactions. TC-C06 ปรับ: งบรายเดือนเดือนนี้แสดง เดือนก่อนไม่แสดง. NOT_RUN: LINE native บนมือถือ
