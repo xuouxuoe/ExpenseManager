@@ -2,7 +2,7 @@
 
 ## ISSUE-009 — saved acknowledgement without matching transaction
 
-- พบ: 2026-11-30; Phase6/P6-T2; Status: RESOLVED (local fix; รอทดสอบหลังupload)
+- พบ: 2026-11-30; Phase6/P6-T2; Status: RESOLVED (fixpushHEADแล้ว; รอmobileacceptance)
 - รายละเอียด: ผู้ใช้แจ้งLINEตอบบันทึกแต่หาแถวใหม่ไม่พบ และยืนยันว่าดูTransactionsในTEST/DB_TARGETยังTEST
 - Error: false success acknowledgement; ไม่มีexceptionจากโค้ดเดิม
 - Reproduce: fixturecounterTransactionsล้าหลังทำให้insertWithinคืนแถวเก่าโดยไม่append; หรือrestoreทำให้CONFIRMEDdraftยังอยู่แต่Transactionsที่อ้างหาย
@@ -14,7 +14,7 @@
 
 ## ISSUE-008 — confirmation differs from submitted message (user report)
 
-- พบ: 2026-11-30; Phase6/P6-T2; Status: RESOLVED (reproduced locally; รอทดสอบมือถือหลังupload)
+- พบ: 2026-11-30; Phase6/P6-T2; Status: RESOLVED (reproduced locally; fixpushHEADแล้ว; รอทดสอบมือถือ)
 - รายละเอียด/ผลกระทบ: ผู้ใช้ทดสอบมือถือแจ้งConfirmไม่ตรงกับข้อความ; ข้อความเป็นnatural languageที่มีชื่อรายการ ยอด บัญชี และหมวดระบุชัดเจน (ไม่บันทึกข้อความส่วนบุคคลลงเอกสาร)
 - Error: ผู้ใช้ยืนยันว่าได้ข้อความบันทึกแล้วของรายการอื่นทันทีหลังส่ง ไม่ได้กดยืนยันก่อน
 - Reproduce: สร้างและconfirmfixtureเก่า62 จากนั้นลดID_SEQของApiDraftsเป็น0และส่งfixtureใหม่60; ก่อนแก้ได้ร่างเก่าCONFIRMEDกลับมา (testFAIL1!==2); ไม่ใช้ชื่อบุคคล/เลขบัญชีจริงในfixture

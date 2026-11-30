@@ -2,6 +2,8 @@
 
 ## Latest external verification — 2026-11-30
 
+อัปเดตintegrityfix: commit4d4cdcf/full345PASS อัปโหลดHEAD42ไฟล์17:51:59และpull42/42เท่ากันแล้ว(UserยืนยันTESTปัจจุบัน). IdSequencefloorจากSheet, draftbindingและsavedtransactionverificationก่อนack พร้อมreceiptID/DBtarget. ไม่ได้อ่าน/ซ่อมธุรกรรมเดิมหรือmigrateSheetจริง; ผู้ใช้ต้องส่งข้อความใหม่เพื่อทดสอบหลังfix TC-LINE-REALยังรอผล
+
 ผู้ใช้สั่งดำเนินการขั้นถัดไปและปรับDB_TARGETเป็นTESTเองแล้ว; ตรวจUIได้TESTและtest/prodSpreadsheetแยกกัน. Remotegatewayใช้ExpenseManager library developmentMode=true/version0 จึงต้องระวังว่าHEADกระทบLINEได้. สำรองmain39/gateway2ไฟล์ก่อนpush; clasp pushHEAD42ไฟล์17:14:53 และisolatedpull42/42เท่ากับlocal. Main versioneddeploymentยัง@4 ไม่ได้deployProduction/GitHubpushหรือแก้LINEOA/credentials
 
 OAจริงส่งA `รายการที่ใช้ประจำ`, B `เพิ่มรายการผ่อนชำระ`, C `งบ/ทริป`, D `สรุปเดือนนี้`, E `ยอดเงิน`, F `วิธีใช้`. เพิ่มaliasA/BในLineRichMenu.onText แล้ว ไม่แก้OAconfig; Local338/338ผ่าน. ผู้ใช้เลือกทดสอบLINEบนมือถือเอง ยังไม่มีผลacceptance; schema/concurrencyบนGoogleยังไม่ผ่านverification (ISSUE-007). ข้อความauditlocalด้านล่างเป็นประวัติก่อนรอบpushนี้

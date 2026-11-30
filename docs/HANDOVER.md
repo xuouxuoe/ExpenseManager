@@ -2,11 +2,11 @@
 
 ## Current investigation — ISSUE-008
 
-ล่าสุดผู้ใช้ยืนยันว่าได้CONFIRMEDของรายการเก่าทันทีหลังส่งinputใหม่ ไม่ได้กดยืนยัน; ต่อมาแจ้งยืนยันแล้วไม่พบแถว และยืนยันดูTransactionsในTEST/DB_TARGETยังTEST. ไม่ต้องถามinput/output/ไฟล์ซ้ำ. ทำซ้ำในfakeด้วยstaleIDcounterได้; localfixครบและfull345PASS. รอuploadHEADรอบfix; ไม่แก้ธุรกรรมหรือcredentials/productiondeployment
+ล่าสุดผู้ใช้ยืนยันว่าได้CONFIRMEDของรายการเก่าทันทีหลังส่งinputใหม่ ไม่ได้กดยืนยัน; ต่อมาแจ้งยืนยันแล้วไม่พบแถว และยืนยันดูTransactionsในTEST/DB_TARGETยังTEST. ไม่ต้องถามinput/output/ไฟล์ซ้ำ. ทำซ้ำในfakeด้วยstaleIDcounterได้; fixcommit4d4cdcf/full345PASS; uploadHEAD42ไฟล์17:51:59/pull42/42ตรงกันแล้ว. ไม่แก้ธุรกรรมหรือcredentials/productiondeployment
 
 Fixที่อยู่ในworkingtree: Database.IdSequence floorMAX(property,SheetPKmax)ภายในlock คงcounterสูงกว่า; journal/auditอ่านเฉพาะPK. ApiDrafts.createตรวจbinding/payloadก่อนappendและreturnเพื่อไม่คืนร่างเก่า. Transaction.insertWithinคืนแถวเดิมได้เฉพาะreplayตรงpayload. confirmedPublicต้องCONFIRMEDและมีTransactions1แถวตรงfinancialfields ก่อนตอบsuccess พร้อมreceiptID/DBtarget. ร่างที่ไม่ตรง/รายการถูกแก้หลังบันทึกให้ตรวจเว็บ ไม่repair/overwrite/recreateเอง. Performancebudgetเพิ่มID-columnread2ครั้งโดยมีเหตุผล ไม่เพิ่มwrites
 
-หลักฐาน: exports/confirm-stale-counter-before.txt(FAILก่อนfix),confirm-save-final-tests.txt(full345PASS),confirm-save-final-line.txt(target14PASS). Backupremote42ไฟล์ exports/confirm-integrity-before; เทียบกับlocalควรต่างเฉพาะDatabase/ApiDraftService/TransactionService. Next: scopedcommit→clasp push(ผู้ใช้ยืนยันTESTล่าสุด)→isolatedpullverify→userส่งข้อความใหม่; TC-LINE-REALเต็มวงจรยังรอผลจริง
+หลักฐาน: exports/confirm-stale-counter-before.txt(FAILก่อนfix),confirm-save-final-tests.txt(full345PASS),confirm-save-final-line.txt(target14PASS). Backupremote42ไฟล์ exports/confirm-integrity-before,after; ก่อนpushต่างเฉพาะDatabase/ApiDraftService/TransactionService หลังpushequal=true. Next: userส่งข้อความใหม่ ดูPENDING60ก่อนconfirmและค้นหาreceiptIDในTEST; ไม่ใช้cardเก่า. P6-T2 TESTING/nativeacceptanceยังไม่DONE; ไม่ต้องpushpatchเดิมซ้ำหรือเปิดbrowserที่policyเคยหยุดเพื่อยืนยันใหม่ เพราะuserยืนยันTESTแล้วและCLIuploadสำเร็จ
 
 เป้าหมาย: LINE Rich Menu A/B/C + persistent memory; ห้าม deploy/push/แก้ DB จริง/config/credentials
 

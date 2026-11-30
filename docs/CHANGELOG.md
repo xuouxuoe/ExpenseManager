@@ -2,6 +2,8 @@
 
 ## 2026-11-30 — ISSUE-008/009 local fixes
 
+- Fixcommit4d4cdcf pushHEAD42ไฟล์17:51:59และpullกลับ42/42ตรงกัน หลังuserยืนยันTESTปัจจุบัน; ไม่มีproductiondeploy/GitHubpush/Sheetmigrationหรือtransactionrepair
+
 - Database.gs:maxNumericId/IdSequence.next ตรวจfloorจากSheetป้องกันรหัสร่าง/ธุรกรรม/journal/auditซ้ำเมื่อpropertiesตามหลังข้อมูล
 - ApiDraftService.gs:sameDraftInput/create/confirmedPublic ตรวจbindingและแถวจริงตรงpayloadก่อนตอบsuccess; receiptเพิ่มIDและDBtarget
 - TransactionService.gs:insertWithin ปฏิเสธIDoccupiedที่ไม่ใช่replayตรงคำขอ แทนคืนแถวเก่าโดยไม่เขียน

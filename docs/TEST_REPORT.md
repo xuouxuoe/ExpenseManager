@@ -8,6 +8,8 @@ TC-ID-ALLOCATOR: floorทุกPKตัวอย่างOwners/Transactions/Api
 
 ## Saved transaction existence check — ISSUE-009
 
+HEADfix4d4cdcf push17:51:59จำนวน42ไฟล์; isolatedpullที่exports/confirm-integrity-afterเทียบsemanticmanifest/normalizedtext:equal=true,changed/missing/extra=[] (PASS sourceverification). ผู้ใช้ยืนยันก่อนpushว่าDB_TARGETยังTESTและดูTEST Transactions. ไม่มีagentเขียนธุรกรรมจริงเพื่อพิสูจน์; mobileend-to-endหลังpatchยังรอผล ห้ามเปลี่ยนผลrealacceptanceเป็นPASSจากsourceupload
+
 TC-SAVE-STALE-COUNTER: transactioncounter0แต่มีแถวเก่าอยู่ ยืนยันdraftใหม่ต้องappendแถวใหม่ก่อนคืนsuccess. PASS. TC-SAVE-MISSING: CONFIRMEDdraftแต่Transactionsหายจากsimulatedrestoreต้องVALIDATION_COMMIT_INTEGRITYและไม่recreate. PASS. TC-SAVE-MISMATCH: แถวจริงไม่ตรงร่างเดิมต้องหยุดsuccessและไม่overwrite. PASS. ReceiptมีtransactionIDและTESTให้ค้นหาได้
 
 Full `npm test`345PASS/0FAIL (exports/confirm-save-final-tests.txt); ทดสอบLINEเฉพาะหลังเพิ่มend-to-endassertions14PASS. Reliability/retry/ownership/AIquota/regressionเดิมผ่าน. Performance3casesเคยเกินbudget2readsระหว่างพัฒนา แก้budgetแบบมีเหตุผลสำหรับPKcolumnscanของjournal/audit2ครั้ง; boundedwritecount/TextFinderและbusinesscacheยังคงตรวจเหมือนเดิม. ไม่ใช่การทดสอบการบันทึกบนGoogleจริง
