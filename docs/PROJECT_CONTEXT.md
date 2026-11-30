@@ -1,5 +1,9 @@
 # Project context — LINE Rich Menu
 
+## Latest main integration — 2026-11-30 18:02
+
+ผู้ใช้สั่งmergeGitHubmainแล้ว. fast-forwardfeatureเข้าmainและpushorigin/mainสำเร็จ eb8581b→e1a4e2e ไม่มีconflict/forcepush/deletion. localcheckoutmainและremoteSHAตรงกัน; currentdocscommitดูgitlogล่าสุด. Runtimeไม่เปลี่ยน ใช้sourceที่ผ่าน345testsและAppsScript42ไฟล์เดิม ไม่มีdeployment/config/Sheetchange. ข้อความด้านล่างที่ระบุยังไม่mergeเป็นประวัติก่อนคำสั่งนี้
+
 ## Latest source publishing — 2026-11-30 17:59
 
 ผู้ใช้ระบุpushทั้งAppsScript/GitHub. รวมงานAI/คู่มือที่เคยค้างเข้า7767f86แล้ว pushorigin/feature/line-rich-menu-enhancementและตรวจremoteSHAตรงlocal. AppsScriptalreadyuptodate/pull42ไฟล์เท่ากัน; npmtest345PASS; ไม่มีProductiondeployment/mergemain. baselineuncommittedในบันทึกเก่าเป็นประวัติ ตอนนี้sourceครบในGitแล้วและไม่มีไฟล์ค้างนอกจากignoredcredentials/clasp/exports

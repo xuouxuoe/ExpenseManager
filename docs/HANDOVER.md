@@ -2,7 +2,7 @@
 
 ## Main merge request — 2026-11-30
 
-ผู้ใช้สั่งmergeGitHubเข้าmain. IN_PROGRESS: fetchoriginแล้วmainเป็นancestorของfeaturebranch ไม่มีremotechangesแยก จึงใช้fast-forwardและnormalpush ไม่force/ไม่deletebranch. ไม่มีruntimechangeหรือAppsScriptdeployment; tests345จากsourceเดียวกันยังใช้ได้ ตรวจtreeก่อน/หลังmergeแทนการรันทดสอบproseซ้ำ
+DONE18:02: ผู้ใช้สั่งmergeGitHubเข้าmain. fetchแล้วmainเป็นancestorของfeaturebranch ไม่มีremotechangesแยก; fast-forward eb8581b→e1a4e2eและpushorigin/mainสำเร็จ remoteSHAตรงlocal. treeก่อน/หลังตรง b2f91a91cb9dc2a4b0e999f557fb0cac6d4549ea; codeเดิมที่ผ่าน345tests ไม่มีruntimechangeหรือAppsScriptdeployment. ปัจจุบันcheckoutmain/trackingoriginmain; featurebranchยังอยู่. finaldocscommitดูgitlogล่าสุด บันทึกเก่าที่บอกยังไม่mergeเป็นประวัติ ไม่ต้องmergeงานเดิมซ้ำ
 
 ## Push request — 2026-11-30
 

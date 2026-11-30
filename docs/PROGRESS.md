@@ -1,11 +1,11 @@
 # Progress — authoritative current status
 
-Updated: 2026-11-30T17:59:00+07:00
+Updated: 2026-11-30T18:02:00+07:00
 
 - Current Phase: 6
 - Current Task: P6-T2 (external acceptance)
 - Task Status: TESTING
-- Merge task: IN_PROGRESS; ผู้ใช้สั่งรวมfeature/line-rich-menu-enhancementเข้าGitHubmain. fetchแล้วmainไม่มีcommitแยก(0/10),ใช้fast-forwardเท่านั้น คงcodeที่ผ่าน345tests ไม่แก้AppsScript/Productiondeployment
+- Merge task: DONE; ผู้ใช้สั่งรวมfeature/line-rich-menu-enhancementเข้าGitHubmain. fast-forward eb8581b→e1a4e2eและpushorigin/mainสำเร็จ remoteSHAตรงlocal; treeก่อน/หลังmergeเหมือนกัน b2f91a91cb9dc2a4b0e999f557fb0cac6d4549ea. ไม่แก้AppsScript/Productiondeployment
 - Push task: DONE; ผู้ใช้ระบุทั้งAppsScript/GitHub. รวมbaselineAI/Word10ไฟล์ในcommit7767f86แล้วและpushorigin/feature/line-rich-menu-enhancement; remoteSHAตรงlocal. AppsScriptalreadyuptodateและisolatedpull42/42ตรงกัน ไม่มีmergemain/Productiondeploy
 - Current Issue: ISSUE-008/009 CLOSED หลังผู้ใช้แจ้งผลทดสอบหลังpatchว่า “ตรงแล้ว” (USER_REPORTED); fix4d4cdcf/pushHEAD42ไฟล์17:51:59/pull42ตรงกัน
 - เสร็จ: P0..P6-T1 งาน local ทั้งหมด; npm test337/337; feature17; browser CRUD desktop/mobile และ approvals dialog smoke; isolated committed source308/308
@@ -13,7 +13,7 @@ Updated: 2026-11-30T17:59:00+07:00
 - ยังไม่ผ่าน: native LINE acceptance/confirm-cancel/redelivery/real concurrency/real quota; schemaบนGoogleยังไม่มีผลสำเร็จจากเครื่องมือ ห้ามรายงานPASS
 - ติดปัญหา: clasp run checkTestDatabase คืนstorage NOT_FOUND; browser automationขัดข้อง (ISSUE-007) ไม่ใช่หลักฐานว่าschemaผิด
 - Authorization ล่าสุด: ผู้ใช้สั่งดำเนินการต่อและแจ้งปรับ TEST เองแล้ว; UIอ่านยืนยัน DB_TARGET=TEST และTEST_SPREADSHEET_IDต่างจากSPREADSHEET_ID ไม่เปลี่ยนค่าให้ผู้ใช้
-- Branch: feature/line-rich-menu-enhancement
+- Branch ปัจจุบัน: main (tracking origin/main); feature/line-rich-menu-enhancementยังเก็บไว้ ไม่ลบbranch
 - Commit baseline: eb8581b; featurea9b0e3a; alias137d7e0; integrityfix4d4cdcf; final memory commitดูgitlogล่าสุด
 - ไฟล์ใหม่/แก้ในงานนี้ commitแล้ว: LineRichMenu.gs, LineActionService.gs, PageLineTemplates.html, tests/line-rich-menu.test.js; LineService, ApiDraftService, InstallmentService, BudgetService, TransactionService, Index, Code(include whitelistเท่านั้น), PageApiGuide, PageApprovals, PageTransactions; memory docs + business-rules/database-schema
 - Next: ไม่ต้องขอให้ทดสอบISSUE-008/009ซ้ำโดยไม่มีอาการใหม่; P6-T2ยังเหลือacceptanceของA/B/Cทั้งหมด/realconcurrency/redelivery/quota/schemaตามchecklist. ไม่ถือว่าคำยืนยันกรณีนี้แปลว่าproductionreleaseผ่านทั้งหมด

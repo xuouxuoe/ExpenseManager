@@ -1,5 +1,11 @@
 # LINE enhancement changelog
 
+## 2026-11-30 18:02 — merge GitHub main
+
+- ผู้ใช้สั่งmergefeatureเข้าmain; fetchและตรวจว่าไม่มีcommitแยก จึงfast-forward eb8581b→e1a4e2eและpushorigin/main โดยไม่force/ไม่ลบbranch
+- remoteSHAตรงlocal; treeก่อน/หลังmergeตรงกัน ใช้ผล345testsของcodeเดียวกัน ไม่รันทดสอบเพราะแก้เฉพาะmergehandoverdocs
+- checkoutmainแล้ว; ไม่แก้AppsScript/Deployment/Sheet/config/credentials
+
 ## 2026-11-30 — push both destinations
 
 - DONE17:59: commit7767f86และpushGitHubfeaturebranchสำเร็จ(remoteSHAตรงlocal); AppsScriptalreadyuptodateและpull42/42ตรงกัน; workingtreeสะอาดเมื่อจบfinaldocscommit ไม่มีProductiondeploy/mergemain

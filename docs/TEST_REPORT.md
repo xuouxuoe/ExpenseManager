@@ -1,5 +1,9 @@
 # Test report
 
+## Main integration verification — 2026-11-30 18:02
+
+ตรวจgitfetch: origin/mainไม่มีcommitแยกและfeatureมี10commitsเหนือmainก่อนmergeintentdocs. Fast-forward eb8581b→e1a4e2e; before/aftertreeตรงกัน b2f91a91cb9dc2a4b0e999f557fb0cac6d4549ea. gitpushoriginmainสำเร็จและgitls-remoteSHAตรงlocalHEAD. PASS integration/sourceverification. ไม่มีcodechange จึงใช้ผลnpmtest345PASSเดิม ไม่อ้างว่ารันทดสอบใหม่; ไม่ได้deployAppsScriptหรือเปลี่ยนข้อมูลGoogle
+
 ## Pre-push verification — 2026-11-30
 
 ผู้ใช้ขอทั้งAppsScript/GitHub. `npm test`345PASS/0FAIL (exports/push-latest-tests.txt); runtimeไม่มีการเปลี่ยนจากpatchที่userยืนยันแล้ว. README/docsแก้เพื่อสถานะและpushhandover; ไม่ทดสอบซ้ำเพียงเพราะแก้prose. Credentialpatternscan111ไฟล์รวมWordXMLไม่พบรายการตรงpattern (ไม่ใช่การรับรองsecurityauditทั้งหมด). baselineAI/คู่มือcommitแล้วใน7767f86; GitHubremotefeaturebranchSHAตรงlocal. clasp pushalreadyuptodateและisolatedpull42/42equal=true ไม่มีchanged/missing/extra (exports/push-both-final-verify). PASS sourceverification; ไม่แทนnativeacceptanceส่วนที่เหลือ
