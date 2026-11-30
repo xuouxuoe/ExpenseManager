@@ -1,5 +1,9 @@
 # Handover
 
+## User acceptance bb6c270 — 2026-11-30
+
+ผู้ใช้แจ้ง checkbox หักหนี้/ซ่อนบัตรหน้ารายการใช้งานได้. ไม่ต้องขอทดสอบซ้ำ. ยังไม่มีผลผู้ใช้: แชต CREDIT_PAYMENT/CASH_ADVANCE/INTEREST/FEE, แม่แบบแผนผ่อน, checkbox หน้ารายงาน
+
 ## Push bb6c270 — 2026-11-30
 
 DONE: ผู้ใช้สั่ง push ทั้งสอง (checkbox หักหนี้/ซ่อนบัตรหน้ารายการ). backup remote ต่างเฉพาะ PageTransactions.html; git push main a5255d0→bb6c270 SHA ตรง; clasp push + pull แยก 42/42 ตรง. ไม่แตะ deployment/DB_TARGET

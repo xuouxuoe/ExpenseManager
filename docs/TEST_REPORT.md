@@ -1,5 +1,9 @@
 # Test report
 
+## User-reported transactions-page checkbox acceptance — 2026-11-30
+
+ผู้ใช้แจ้ง "ทดสอบในหน้ารายการแล้ว ใช้งานได้" หลัง push bb6c270 (USER_REPORTED; agent ไม่เห็นหน้าจอ). ยังไม่มีรายงานจากผู้ใช้สำหรับแชตเบิกเงินสด/ดอกเบี้ย/ชำระค่าบัตร และ checkbox หน้ารายงาน
+
 ## Push verification bb6c270 — 2026-11-30
 
 git ls-remote main = bb6c270 ตรง local; clasp push + pull แยก 42/42 ไม่มีต่าง; ใช้ผล npm test 355/355 ของ commit เดียวกัน. NOT_RUN: /dev จริง
