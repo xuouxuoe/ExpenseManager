@@ -1,5 +1,9 @@
 # Test report
 
+## Push verification 3fcd6b5 — 2026-11-30
+
+git ls-remote main = 3fcd6b5 ตรง local; clasp push + pull แยก 42/42 ไม่มีต่าง; ใช้ผล npm test 353/353 ของ commit เดียวกัน. NOT_RUN: LINE จริง
+
 ## ISSUE-010 round 2 — 2026-11-30
 
 `npm test` 353 PASS/0 FAIL. ใหม่ TC-ACCOUNT-DUP-DISPLAY: ชื่อแสดงซ้ำกับบัญชีเจ้าของอื่น → เลือกบัญชีของตัวเอง; บัญชีเจ้าของอื่นไม่อยู่ในตัวเลือกและใช้รหัสก็ไม่ได้; ซ้ำในเจ้าของเดียวกัน → แสดง (รหัส N) และใช้รหัสได้. TC-TEMPLATE-DUP-DISPLAY: แม่แบบเติมรหัสเมื่อชื่อกำกวมและส่งได้. NOT_RUN: LINE จริง

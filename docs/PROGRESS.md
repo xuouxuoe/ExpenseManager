@@ -5,6 +5,7 @@ Updated: 2026-11-30T18:02:00+07:00
 - Current Phase: 6
 - Current Task: P6-T2 (external acceptance)
 - Task Status: TESTING
+- Push 3fcd6b5 2026-11-30: DONE GitHub + Apps Script HEAD (42/42); ISSUE-010 รอบ 2 รอผู้ใช้ยืนยัน
 - ISSUE-010 รอบ 2 (ชื่อแสดงซ้ำ) 2026-11-30: RESOLVED local 353/353; commit ในเครื่อง รอ push/ผู้ใช้ยืนยัน
 - Push 3af1b6d 2026-11-30: DONE GitHub + Apps Script HEAD (42/42); ISSUE-010 รอผู้ใช้ยืนยันใน LINE
 - ISSUE-010 (ชื่อแสดงบัญชีในฟอร์ม LINE) 2026-11-30: RESOLVED local 351/351; รอ push และผู้ใช้ยืนยัน
