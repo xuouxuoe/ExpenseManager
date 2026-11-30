@@ -1,5 +1,9 @@
 # Test report
 
+## Push verification 21b28e6 — 2026-11-30
+
+git ls-remote main = 21b28e6 ตรง local; clasp push + pull แยก 42/42 ไม่มีต่าง; ใช้ผล npm test 353/353 ของ commit เดียวกัน. NOT_RUN: หน้าเว็บ /dev จริง
+
 ## Transactions balance strip card toggle — 2026-11-30
 
 Preview (ข้อมูลจำลอง): ค่าเริ่มต้นซ่อน 💳 ปุ่ม "แสดงบัตร (1)" กดแล้วแสดง/ซ่อนสลับได้และจำค่า; กรองบัญชีบัตรแล้วบัตรนั้นยังแสดง; 375px ไม่ล้นแนวนอน. `npm test` 353/353 (ไม่มี unit test UI นี้เพิ่ม). NOT_RUN: Apps Script /dev

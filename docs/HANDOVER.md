@@ -1,5 +1,9 @@
 # Handover
 
+## Push 21b28e6 — 2026-11-30
+
+DONE: ผู้ใช้สั่ง push ทั้งสอง (ซ่อนบัตรในแถบยอด + docs ba9b514). backup remote ต่างเฉพาะ PageTransactions.html; git push main 0fd9dce→21b28e6 SHA ตรง; clasp push + pull แยก 42/42 ตรง. ไม่แตะ deployment/DB_TARGET
+
 ## Balance strip card toggle — 2026-11-30
 
 ผู้ใช้ขอซ่อนบัตรเครดิต/บัตรกดเงินในแถบยอดแต่ละบัญชี (อยู่หน้ารายการรับ-จ่าย ไม่ใช่หน้ารายงาน). PageTransactions.html: ปุ่ม tx-balances-cards, App.pref('txBalances.cards'), ค่าเริ่มต้นซ่อน, บัญชีที่กรองอยู่แสดงเสมอ. frontend only. commit ในเครื่อง ยังไม่ push
