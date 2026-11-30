@@ -1,5 +1,9 @@
 # Test report
 
+## Push verification 370bd48 — 2026-11-30
+
+git ls-remote main = 370bd48 ตรง local; clasp push + pull แยก 42/42 ไม่มีต่าง; ใช้ผล npm test 353/353 ของ commit เดียวกัน. NOT_RUN: /dev จริง
+
 ## Master data ID badges — 2026-11-30
 
 Preview (ข้อมูลจำลอง): หน้าบัญชีและข้อมูลหลัก แท็บบัญชี/บัตรและหมวดหมู่แสดง `รหัส N` ตรงกับ ID; ไม่มี console error. `npm test` 353/353. NOT_RUN: /dev
