@@ -1,5 +1,9 @@
 # Handover
 
+## ISSUE-011 — 2026-11-30
+
+ชำระค่าบัตรผ่านแชตได้ "ประเภทนี้ไม่ใช้ to_account_id": เพิ่ม CREDIT_PAYMENT ใน ApiDrafts (TYPES/DEFAULT_SIDE/TYPE_LABEL, แปลง EXPENSE/TRANSFER→CREDIT_PAYMENT เมื่อ to เป็นหนี้สิน, ไม่ส่งหมวดเมื่อ rule.category null) + prompt AI + fillGeneralCategory ข้าม. 354/354; commit ในเครื่อง ยังไม่ push. บัญชี 16 ที่ผู้ใช้อ้างอาจยังปิดใช้งาน
+
 ## Push 370bd48 — 2026-11-30
 
 DONE: ผู้ใช้สั่ง push ทั้งสอง (ป้ายรหัสหน้าบัญชี). backup remote ต่างเฉพาะ PageAccounts.html; git push main a34ca8d→370bd48 SHA ตรง; clasp push + pull แยก 42/42 ตรง. ไม่แตะ deployment/DB_TARGET

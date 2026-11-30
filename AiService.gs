@@ -107,8 +107,9 @@ var AiParser = (function () {
       'Today is ' + today + ' (Asia/Bangkok). Convert Buddhist years (พ.ศ.) to Gregorian by subtracting 543. Resolve relative dates such as "เมื่อวาน" from today.',
       'transaction_type: EXPENSE = paid from cash/bank/e-wallet; CREDIT_PURCHASE = paid with a credit card or cash card (from_account is that card);',
       'INCOME = money received into to_account; TRANSFER = move money between own asset accounts (from_account and to_account).',
+      'CREDIT_PAYMENT = paying a credit card, cash card or loan bill ("จ่ายค่าบัตร", "ชำระบัตร", "จ่ายหนี้") from cash/bank/e-wallet: from_account = the asset account paid from, to_account = the card/loan (type CREDIT_CARD, CASH_CARD or LOAN). It is NOT an expense: category null even if the user names one.',
       'Use ONLY ids from the lists below for from_account, to_account, category and owner. If unsure about from_account, to_account or owner, use null — the app applies the user defaults.',
-      'category is REQUIRED for INCOME, EXPENSE and CREDIT_PURCHASE (there is no default): always choose the closest category of the matching type — INCOME categories for INCOME, EXPENSE categories for EXPENSE and CREDIT_PURCHASE. If nothing fits, use a general one such as "อื่นๆ"/"ทั่วไป" when listed. Never null for these types; null only for TRANSFER.',
+      'category is REQUIRED for INCOME, EXPENSE and CREDIT_PURCHASE (there is no default): always choose the closest category of the matching type — INCOME categories for INCOME, EXPENSE categories for EXPENSE and CREDIT_PURCHASE. If nothing fits, use a general one such as "อื่นๆ"/"ทั่วไป" when listed. Never null for these types; null only for TRANSFER and CREDIT_PAYMENT.',
       'amount must be a positive number (e.g. "1.2k" = 1200, "65 บาท" = 65). item_name is a short name of what was bought or received.',
       'If the message is not a transaction (a question, greeting, or missing amount) set intent OTHER and explain briefly in Thai in message.',
       'budget: set a budget_id from Trip budgets ONLY when the message mentions that budget or trip by name (e.g. "งบญี่ปุ่น", "ทริปเชียงใหม่"); never guess from the date alone.',
@@ -317,7 +318,7 @@ var AiParser = (function () {
   function fillGeneralCategory(result, masters) {
     var p = result.params;
     if (!p || p.category) return result;
-    if (p.kind !== 'PAYMENT_PLAN' && (!p.transaction_type || p.transaction_type === 'TRANSFER')) return result;
+    if (p.kind !== 'PAYMENT_PLAN' && (!p.transaction_type || p.transaction_type === 'TRANSFER' || p.transaction_type === 'CREDIT_PAYMENT')) return result;
     var want = p.transaction_type === 'INCOME' ? 'INCOME' : 'EXPENSE';
     var hits = masters.categories.filter(function (c) { return c.category_type === want && GENERAL_CATEGORY_RE.test(c.category_name); });
     if (hits.length === 1) p.category = hits[0].category_id;

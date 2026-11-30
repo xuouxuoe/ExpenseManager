@@ -308,3 +308,36 @@ test('ผลล่าสุดของ webhook แสดงในหน้า�
   assert.equal(outcome.includes(STRANGER) || outcome.includes(LINE_TOKEN), false);
   assert.equal(s.ctx.__state.logs.join('\n').includes(LINE_TOKEN), false);
 });
+
+test('จ่ายค่าบัตร: EXPENSE+to_account บัตร และ CREDIT_PAYMENT ตรง ๆ → ร่างชำระค่าบัตร ไม่ใช้หมวด; ยืนยันแล้วลดเงินและหนี้ ไม่นับรายจ่าย', () => {
+  const s = setup();
+  const mk = (input) => plain(s.ctx.MasterData.create('account', input, { actor: { actorId: 'owner@example.com' }, idempotencyKey: key() }));
+  const cashCard = mk({ account_name: 'TTB Cash', account_type: 'CASH_CARD' });
+  const payCat = plain(s.ctx.MasterData.create('category', { category_name: 'จ่ายค่าบัตร', category_type: 'EXPENSE' }, { actor: { actorId: 'owner@example.com' }, idempotencyKey: key() }));
+  const base = { intent: 'TRANSACTION', transaction_date: null, amount: 3295, from_account: s.kbank.account_id, to_account: cashCard.account_id, owner: null,
+    item_name: 'จ่ายค่าบัตร TTB Cash', description: null, note: null, message: null };
+  // AI จัดเป็นรายจ่ายพร้อมหมวด (กรณีที่ผู้ใช้เจอ) → แปลงเป็นชำระค่าบัตรในร่าง
+  s.ai.reply = { ...base, transaction_type: 'EXPENSE', category: payCat.category_id };
+  s.send([s.textEvent('จ่ายค่าบัตร TTB Cash ด้วยบัญชีรหัส ' + s.kbank.account_id + ' ยอด 3295 บาท หมวดจ่ายค่าบัตร')]);
+  const summary = s.lastReply().messages[0].contents.body.contents[1].text;
+  assert.match(summary, /ชำระค่าบัตร\/หนี้ 3,?295\.00 บาท/);
+  assert.match(summary, /จาก KBank → TTB Cash/);
+  assert.doesNotMatch(summary, /หมวด/);
+  const stored = JSON.parse(s.rows('ApiDrafts')[0].draft_json);
+  assert.equal(stored.transaction_type, 'CREDIT_PAYMENT'); assert.equal(stored.category_id, '');
+  s.send([s.postback(s.buttonsOf(s.lastReply().messages[0])[1].data)]);
+  const tx = s.rows('Transactions')[0];
+  assert.equal(tx.transaction_type, 'CREDIT_PAYMENT'); assert.equal(tx.from_account_id, s.kbank.account_id); assert.equal(tx.to_account_id, cashCard.account_id);
+  assert.equal(tx.category_id, ''); assert.equal(tx.amount, 3295);
+  // AI ส่ง CREDIT_PAYMENT ตรง ๆ ก็ได้ร่างเดียวกัน
+  s.ai.reply = { ...base, transaction_type: 'CREDIT_PAYMENT', category: null, amount: 100 };
+  s.send([s.textEvent('ชำระบัตร TTB Cash 100')]);
+  assert.match(s.lastReply().messages[0].contents.body.contents[1].text, /ชำระค่าบัตร\/หนี้ 100\.00 บาท/);
+  // รายจ่ายที่ปลายทางเป็นบัญชีสินทรัพย์ยังถูกปฏิเสธเหมือนเดิม
+  const cash = mk({ account_name: 'เงินสด2', account_type: 'CASH' });
+  s.ai.reply = { ...base, transaction_type: 'EXPENSE', to_account: cash.account_id, category: s.food.category_id };
+  s.send([s.textEvent('ข้าว 50')]);
+  assert.match(s.lastReply().messages[0].text, /ไม่ใช้ to_account_id/);
+  // schema ของ AI มี CREDIT_PAYMENT และ prompt อธิบาย
+  assert.ok(s.ctx.AiParser.outputSchema().properties.transaction_type.enum.includes('CREDIT_PAYMENT'));
+});

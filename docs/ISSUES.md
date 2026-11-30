@@ -1,5 +1,13 @@
 # Issues
 
+## ISSUE-011 — card payment via chat rejected ("ประเภทนี้ไม่ใช้ to_account_id")
+
+- พบ: 2026-11-30 (ผู้ใช้รายงาน: "จ่ายค่าบัตร TTB Cash ด้วยบัญชีรหัส 16 ยอด 3295 บาท หมวดจ่ายค่าบัตร"); Status: RESOLVED local (รอ push/ผู้ใช้ยืนยัน)
+- สาเหตุ: ร่างจากแชตรองรับเฉพาะ INCOME/EXPENSE/TRANSFER/CREDIT_PURCHASE; AI จึงให้ EXPENSE + to_account (บัตร) ซึ่ง EXPENSE ไม่ใช้บัญชีปลายทาง
+- แก้: ApiDrafts.TYPES เพิ่ม CREDIT_PAYMENT (ป้าย ชำระค่าบัตร/หนี้); EXPENSE/TRANSFER ที่ปลายทางเป็น CREDIT_CARD/CASH_CARD/LOAN แปลงเป็น CREDIT_PAYMENT ในร่าง; ประเภทที่ไม่ใช้หมวดไม่ส่งหมวดต่อ; prompt AI อธิบาย CREDIT_PAYMENT. ตาม §7.3 ชำระค่าบัตรไม่รับรู้รายจ่ายซ้ำ จึงไม่ใช้หมวด "จ่ายค่าบัตร"
+- หมายเหตุ: จากข้อมูลที่ผู้ใช้ส่งก่อนหน้า บัญชีรหัส 16 (ออมสิน เงินเก็บ) is_active=FALSE — ถ้ายังปิดอยู่จะได้ "ไม่พบบัญชี"
+- ทดสอบ: line-webhook "จ่ายค่าบัตร…"; npm test 354/354
+
 ## ISSUE-010 — LINE form rejects account display name
 
 - พบ: 2026-11-30 (ผู้ใช้รายงานหลัง push 0aeeed3); Status: RESOLVED (ผู้ใช้ยืนยัน 2026-11-30 USER_REPORTED)

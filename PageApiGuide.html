@@ -134,7 +134,7 @@
           <tr><th scope="col" class="py-2 pr-3 font-medium">ฟิลด์</th><th scope="col" class="py-2 pr-3 font-medium">จำเป็น</th><th scope="col" class="py-2 font-medium">คำอธิบาย</th></tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
-          <tr><td class="py-2 pr-3 font-mono">transaction_type</td><td class="py-2 pr-3">ใช่</td><td class="py-2"><code>INCOME</code> รายรับ, <code>EXPENSE</code> รายจ่าย, <code>TRANSFER</code> โอนระหว่างบัญชี, <code>CREDIT_PURCHASE</code> ซื้อด้วยบัตร</td></tr>
+          <tr><td class="py-2 pr-3 font-mono">transaction_type</td><td class="py-2 pr-3">ใช่</td><td class="py-2"><code>INCOME</code> รายรับ, <code>EXPENSE</code> รายจ่าย, <code>TRANSFER</code> โอนระหว่างบัญชี, <code>CREDIT_PURCHASE</code> ซื้อด้วยบัตร, <code>CREDIT_PAYMENT</code> ชำระค่าบัตร/หนี้ (from = บัญชีสินทรัพย์, to = บัตร/สินเชื่อ, ไม่ใช้หมวด)</td></tr>
           <tr><td class="py-2 pr-3 font-mono">amount</td><td class="py-2 pr-3">ใช่</td><td class="py-2">จำนวนเงินบาท มากกว่า 0 ทศนิยมไม่เกิน 2 ตำแหน่ง</td></tr>
           <tr><td class="py-2 pr-3 font-mono">item_name</td><td class="py-2 pr-3">ใช่</td><td class="py-2">ชื่อรายการ ไม่เกิน 200 ตัวอักษร</td></tr>
           <tr><td class="py-2 pr-3 font-mono">transaction_date</td><td class="py-2 pr-3">ไม่</td><td class="py-2"><code>YYYY-MM-DD</code> (ค.ศ.) ว่าง = วันนี้ (Asia/Bangkok)</td></tr>
