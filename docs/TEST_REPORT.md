@@ -1,5 +1,9 @@
 # Test report
 
+## Push verification d64536a — 2026-11-30
+
+git ls-remote main = d64536a ตรง local; clasp push + pull แยก 42/42 ไม่มีต่าง; ใช้ผล npm test 355/355 ของ commit เดียวกัน. NOT_RUN: AI/LINE/หน้าเว็บ /dev จริง
+
 ## Reports deduct-debt / hide-cards checkboxes — 2026-11-30
 
 Preview (ข้อมูลจำลอง): ค่าเริ่มต้นปิดทั้งคู่ ใช้ได้จริง 40,103.00; ติ๊กหักหนี้ → "ใช้ได้จริง (หักหนี้แล้ว)" 38,852.25 (= 40,103.00 − 1,250.75); ติ๊กซ่อนบัตร → รายการไม่มี KBank Credit; รีโหลดแล้วค่าคงอยู่; ไม่มี console error ไม่ล้นแนวนอน. `npm test` 355/355. NOT_RUN: /dev
