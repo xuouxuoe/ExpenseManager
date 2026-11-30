@@ -32,14 +32,16 @@ function measure(ctx, fn) {
   return { calls: countCalls(ctx.__ss), result };
 }
 
-test('createTransaction: อ่านแต่ละชีตไม่เกินครั้งเดียว และงบการเรียก', () => {
+test('createTransaction: cache business tables and bound ID-only safety reads', () => {
   const { ctx, owner, acc, cat } = seeded(30);
   const { calls, result } = measure(ctx, () => ctx.api_createTransaction({ transaction_date: '2026-11-26', transaction_type: 'EXPENSE', from_account_id: acc.account_id,
     category_id: cat.category_id, owner_id: owner.owner_id, item_name: 'ใหม่', amount: 1 }, key()));
   assert.equal(plain(result).ok, true);
   // Display names and SubAccounts each add one cached master-table read.
   assert.ok(calls.getSheetByName <= 8, JSON.stringify(calls));
-  assert.ok(calls.getValues <= 8, JSON.stringify(calls));
+  // +2 ID-column reads: journal/audit counter floors prevent ID reuse after Sheet restores.
+  // No journal/audit payload scan, extra write, or extra TextFinder call is allowed.
+  assert.ok(calls.getValues <= 10, JSON.stringify(calls));
   assert.ok(calls.setValues <= 4, JSON.stringify(calls));
   assert.ok(calls.textFinder <= 1, JSON.stringify(calls));
 });
@@ -86,7 +88,8 @@ test('create + page: คืนรายการ ยอดสรุป และ
     plain(ctx.Transactions.accountBalances())[acc.account_id]);
   // +1 read: Reservations for the per-account balance strip.
   // +1 Reservations (balance strip), +1 Budgets (budget hints).
-  assert.ok(calls.getValues <= 10, JSON.stringify(calls));
+  // +2 ID-column safety reads for journal/audit; business data still shares execution cache.
+  assert.ok(calls.getValues <= 12, JSON.stringify(calls));
   assert.ok(calls.setValues <= 4, JSON.stringify(calls));
 
   const replay = measure(ctx, () => ctx.api_createTransaction(input, operationKey, { q: 'nomatch' }, scope));
@@ -125,7 +128,8 @@ test('updateMaster ที่ไม่เปลี่ยนชื่อไม่ 
   const txSheet = ctx.__ss.getSheetByName('Transactions');
   const { calls } = measure(ctx, () => ctx.api_updateMaster('owner', owner.owner_id, { owner_name: 'A' }, key()));
   assert.equal(txSheet.calls.setValues, 0);
-  assert.ok(calls.getValues <= 7, JSON.stringify(calls));
+  // +2 ID-column safety reads for journal/audit, without refreshing transaction projections.
+  assert.ok(calls.getValues <= 9, JSON.stringify(calls));
 });
 
 test('cache ไม่ทำให้ใช้ข้อมูลเก่า: ข้อมูลที่ execution อื่นเขียนก่อนได้ lock ถูกอ่านใหม่', () => {

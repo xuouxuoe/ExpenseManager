@@ -1,5 +1,13 @@
 # Handover
 
+## Current investigation — ISSUE-008
+
+ล่าสุดผู้ใช้ยืนยันว่าได้CONFIRMEDของรายการเก่าทันทีหลังส่งinputใหม่ ไม่ได้กดยืนยัน; ต่อมาแจ้งยืนยันแล้วไม่พบแถว และยืนยันดูTransactionsในTEST/DB_TARGETยังTEST. ไม่ต้องถามinput/output/ไฟล์ซ้ำ. ทำซ้ำในfakeด้วยstaleIDcounterได้; localfixครบและfull345PASS. รอuploadHEADรอบfix; ไม่แก้ธุรกรรมหรือcredentials/productiondeployment
+
+Fixที่อยู่ในworkingtree: Database.IdSequence floorMAX(property,SheetPKmax)ภายในlock คงcounterสูงกว่า; journal/auditอ่านเฉพาะPK. ApiDrafts.createตรวจbinding/payloadก่อนappendและreturnเพื่อไม่คืนร่างเก่า. Transaction.insertWithinคืนแถวเดิมได้เฉพาะreplayตรงpayload. confirmedPublicต้องCONFIRMEDและมีTransactions1แถวตรงfinancialfields ก่อนตอบsuccess พร้อมreceiptID/DBtarget. ร่างที่ไม่ตรง/รายการถูกแก้หลังบันทึกให้ตรวจเว็บ ไม่repair/overwrite/recreateเอง. Performancebudgetเพิ่มID-columnread2ครั้งโดยมีเหตุผล ไม่เพิ่มwrites
+
+หลักฐาน: exports/confirm-stale-counter-before.txt(FAILก่อนfix),confirm-save-final-tests.txt(full345PASS),confirm-save-final-line.txt(target14PASS). Backupremote42ไฟล์ exports/confirm-integrity-before; เทียบกับlocalควรต่างเฉพาะDatabase/ApiDraftService/TransactionService. Next: scopedcommit→clasp push(ผู้ใช้ยืนยันTESTล่าสุด)→isolatedpullverify→userส่งข้อความใหม่; TC-LINE-REALเต็มวงจรยังรอผลจริง
+
 เป้าหมาย: LINE Rich Menu A/B/C + persistent memory; ห้าม deploy/push/แก้ DB จริง/config/credentials
 
 สถานะล่าสุด2026-11-30: Phase0..6-T1 local DONE; P6-T2 TESTING. ผู้ใช้อนุญาตดำเนินการต่อและปรับDB_TARGETเป็นTESTเองแล้ว; agentตรวจUIยืนยันTESTและtest/prodSpreadsheetแยกกัน. PushHEAD42ไฟล์17:14:53,pull42/42ตรงกัน; npm test338/338 (feature18). Branch feature/line-rich-menu-enhancement; runtime a9b0e3a,alias137d7e0; finaldocs commit ดูgitlog. DONE7/8Tasks=87.5% ยังไม่DONErealLINE

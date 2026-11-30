@@ -7,6 +7,28 @@ const fs = require('fs');
 const path = require('path');
 const { createContext, createDbContext } = require('./gas-shim');
 
+test('ID allocation honors existing Sheet IDs when counters lag, and preserves counters ahead of Sheet', () => {
+  const ctx = createDbContext();
+  for (const sheet of ['Owners', 'Transactions', 'ApiDrafts', 'OperationJournal', 'AuditLogs']) {
+    const pk = ctx.Config.PRIMARY_KEYS[sheet];
+    ctx.Database.appendRows(sheet, [{ [pk]: '12' }]);
+    ctx.__props['ID_SEQ_' + ctx.Database.spreadsheetKey() + '_' + sheet] = '1';
+  }
+  const actor = { actorId: 'owner@example.com' };
+  const ids = ctx.Operation.run({ operationType: 'TEST_ID_FLOOR', actor, idempotencyKey: 'id-floor-stale-001', payload: {} }, function (op) {
+    return { owner: op.id('Owners', 'owner'), tx: op.id('Transactions', 'tx'), draft: op.id('ApiDrafts', 'draft') };
+  }).result;
+  assert.deepEqual(plain(ids), { owner: '13', tx: '13', draft: '13' });
+  const journal = ctx.Database.readAll('OperationJournal').rows;
+  assert.ok(journal.some(r => r.operation_id === '13'));
+  assert.ok(ctx.Database.readAll('AuditLogs').rows.some(r => r.audit_id === '13'));
+  ctx.IdSequence.reset();
+  ctx.__props['ID_SEQ_' + ctx.Database.spreadsheetKey() + '_Owners'] = '500';
+  ctx.Database.resetExecutionCache();
+  const high = ctx.Operation.run({ operationType: 'TEST_ID_FLOOR', actor, idempotencyKey: 'id-floor-ahead-002', payload: {} }, op => op.id('Owners', 'owner')).result;
+  assert.equal(high, '501', 'reserved gaps must never be reused');
+});
+
 function canonicalFrom(file) {
   const text = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
   const block = text.split('```text')[1].split('```')[0];

@@ -54,6 +54,80 @@ function setup(clientInput = {}, props = {}) {
 const coffee = (s) => ({ intent: 'TRANSACTION', transaction_type: 'EXPENSE', transaction_date: null, amount: 65, from_account: null, to_account: null,
   category: s.food.category_id, owner: null, item_name: 'กาแฟ', description: null, note: null, message: null });
 
+test('explicit cash account and amount survive AI result → draft preview → confirmation without using bank default', () => {
+  const s = setup();
+  const cash = plain(s.ctx.MasterData.create('account', { account_name: 'กระเป๋าเงินสดทดสอบ', account_type: 'CASH' },
+    { actor: { actorId: 'owner@example.com' }, idempotencyKey: key() }));
+  s.ai.reply = { ...coffee(s), amount: 60, item_name: 'อาหาร', from_account: cash.account_id };
+  s.send([s.textEvent('อาหาร 60 จ่ายด้วย กระเป๋าเงินสดทดสอบ หมวดอาหาร')]);
+  const summary = s.lastReply().messages[0].contents.body.contents[1].text;
+  assert.match(summary, /รายจ่าย 60\.00 บาท — อาหาร/);
+  assert.match(summary, /บัญชี กระเป๋าเงินสดทดสอบ/);
+  assert.match(summary, /หมวด อาหาร/);
+  const stored = JSON.parse(s.rows('ApiDrafts')[0].draft_json);
+  assert.equal(stored.amount, 60);
+  assert.equal(stored.from_account_id, cash.account_id);
+  assert.notEqual(stored.from_account_id, s.kbank.account_id);
+  assert.equal(s.rows('Transactions').length, 0);
+  const confirm = s.buttonsOf(s.lastReply().messages[0])[1].data;
+  s.send([s.postback(confirm)]);
+  const tx = s.rows('Transactions')[0];
+  assert.equal(tx.amount, 60);
+  assert.equal(tx.item_name, 'อาหาร');
+  assert.equal(tx.from_account_id, cash.account_id);
+  assert.equal(tx.category_id, s.food.category_id);
+});
+
+test('stale draft counter must not return an old confirmed draft for a new LINE message', () => {
+  const s = setup();
+  s.ai.reply = { ...coffee(s), amount: 62, item_name: 'ผู้ขายทดสอบ' };
+  s.send([s.textEvent('รายการเก่า 62')]);
+  s.send([s.postback(s.buttonsOf(s.lastReply().messages[0])[1].data)]);
+  const old = s.rows('ApiDrafts')[0];
+  assert.equal(old.draft_status, 'CONFIRMED');
+  const cash = plain(s.ctx.MasterData.create('account', { account_name: 'เงินสดทดสอบ', account_type: 'CASH' },
+    { actor: { actorId: 'owner@example.com' }, idempotencyKey: key() }));
+  // Simulate a Sheet restored/copied ahead of its Script Properties counter.
+  s.ctx.IdSequence.reset();
+  s.ctx.__props['ID_SEQ_' + s.ctx.Database.spreadsheetKey() + '_ApiDrafts'] = '0';
+  s.ctx.__props['ID_SEQ_' + s.ctx.Database.spreadsheetKey() + '_Transactions'] = '0';
+  s.ctx.Database.resetExecutionCache();
+  s.ai.reply = { ...coffee(s), amount: 60, item_name: 'อาหาร', from_account: cash.account_id };
+  s.send([s.textEvent('อาหาร 60 จ่ายด้วย เงินสดทดสอบ หมวดอาหาร')]);
+  const summary = s.lastReply().messages[0].contents.body.contents[1].text;
+  assert.equal(s.rows('ApiDrafts').length, 2);
+  assert.doesNotMatch(summary, /บันทึกแล้ว|62\.00|ผู้ขายทดสอบ/);
+  assert.match(summary, /รายจ่าย 60\.00 บาท — อาหาร/);
+  assert.match(summary, /บัญชี เงินสดทดสอบ/);
+  const fresh = s.rows('ApiDrafts').find(d => d.draft_id !== old.draft_id);
+  assert.equal(fresh.draft_status, 'PENDING');
+  assert.equal(s.rows('Transactions').length, 1, 'new message must not write a transaction');
+  const confirmFresh = s.buttonsOf(s.lastReply().messages[0])[1].data;
+  assert.deepEqual(s.send([s.postback(confirmFresh)]).results, ['confirmed']);
+  assert.equal(s.rows('Transactions').length, 2);
+  const saved = s.rows('Transactions').find(t => t.item_name === 'อาหาร');
+  assert.equal(saved.amount, 60);
+  assert.equal(saved.from_account_id, cash.account_id);
+  assert.match(s.lastReply().messages[0].text, new RegExp('รายการ #' + saved.transaction_id + ' · ฐานข้อมูล TEST'));
+  assert.deepEqual(s.send([s.postback(confirmFresh)]).results, ['confirmed']);
+  assert.equal(s.rows('Transactions').length, 2, 'repeat confirmation must not create another transaction');
+});
+
+test('draft creation rejects an occupied ID instead of replying with unrelated historical data', () => {
+  const s = setup();
+  s.ai.reply = { ...coffee(s), amount: 62, item_name: 'รายการเก่าทดสอบ' };
+  s.send([s.textEvent('เก่า 62')]);
+  const old = s.rows('ApiDrafts')[0];
+  s.send([s.postback(s.buttonsOf(s.lastReply().messages[0])[1].data)]);
+  const next = s.ctx.IdSequence.next;
+  s.ctx.IdSequence.next = sheet => sheet === 'ApiDrafts' ? old.draft_id : next(sheet);
+  s.ai.reply = { ...coffee(s), amount: 60, item_name: 'อาหาร' };
+  assert.deepEqual(s.send([s.textEvent('อาหาร 60')]).results, ['error:VALIDATION_DRAFT_CONFLICT']);
+  assert.equal(s.rows('ApiDrafts').length, 1);
+  assert.doesNotMatch(s.lastReply().messages[0].text, /รายการเก่าทดสอบ|62\.00/);
+  assert.equal(s.rows('Transactions').length, 1);
+});
+
 test('ข้อความ → AI → ร่าง → ตอบ Flex พร้อมปุ่มยืนยัน/ยกเลิก โดยยังไม่บันทึก', () => {
   const s = setup();
   s.ai.reply = coffee(s);

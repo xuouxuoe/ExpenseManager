@@ -218,12 +218,17 @@ var Database = (function () {
     return ss && typeof ss.getId === 'function' ? String(ss.getId()) : 'default';
   }
 
-  /** เลข running number สูงสุดที่มีอยู่แล้วในตาราง (ใช้เมื่อยังไม่มีตัวนับ) */
+  /** Sheet is the minimum safe counter after restores/imports; avoid loading journal/audit payloads. */
   function maxNumericId(sheetName) {
     var pk = Config.PRIMARY_KEYS[sheetName];
     var max = 0;
-    readAll(sheetName).rows.forEach(function (r) {
-      var v = String(r[pk] === undefined || r[pk] === null ? '' : r[pk]).trim();
+    var values;
+    if ((sheetName === 'OperationJournal' || sheetName === 'AuditLogs') && !execCache.tables[sheetName]) {
+      var entry = verifiedSheet(sheetName), last = lastRowOf(sheetName);
+      values = last > 1 ? entry.sheet.getRange(2, headersOf(sheetName).indexOf(pk) + 1, last - 1, 1).getValues().map(function (r) { return r[0]; }) : [];
+    } else values = readAll(sheetName).rows.map(function (r) { return r[pk]; });
+    values.forEach(function (raw) {
+      var v = String(raw === undefined || raw === null ? '' : raw).trim();
       if (/^[0-9]{1,15}$/.test(v)) max = Math.max(max, Number(v));
     });
     return max;
@@ -502,7 +507,8 @@ var IdSequence = (function () {
     if (!(key in cache)) {
       var raw = PropertiesService.getScriptProperties().getProperty(key);
       var stored = raw === null || raw === undefined || String(raw).trim() === '' ? NaN : Number(raw);
-      cache[key] = isFinite(stored) && stored >= 0 ? Math.floor(stored) : Database.maxNumericId(sheetName);
+      // A valid property can still lag the Sheet after a copy/restore. Never allocate an existing ID.
+      cache[key] = Math.max(isFinite(stored) && stored >= 0 ? Math.floor(stored) : 0, Database.maxNumericId(sheetName));
     }
     cache[key] += 1;
     dirty[key] = true;

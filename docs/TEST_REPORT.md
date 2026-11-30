@@ -1,5 +1,21 @@
 # Test report
 
+## Draft identity check — ISSUE-008
+
+TC-ID-STALE-DRAFT: fixtureเก่า62CONFIRMED + countersApiDrafts/TransactionsตามหลังSheet + ข้อความใหม่60CASH. ก่อนแก้ draftcount1แทน2 (FAILจากtestจริง); หลังแก้ได้PENDINGใหม่ตรง60/CASH,ยังไม่writeก่อนconfirm,confirmแล้วมีแถว60จริง,confirmซ้ำไม่เพิ่ม. PASS targetedline14/14. Fixtureใช้ข้อมูลจำลอง ไม่เก็บชื่อบุคคลหรือเลขบัญชีที่ผู้ใช้ส่ง
+
+TC-ID-ALLOCATOR: floorทุกPKตัวอย่างOwners/Transactions/ApiDrafts/OperationJournal/AuditLogsและcounterที่จองไปสูงกว่าSheet. PASS. TC-ID-OCCUPIED: บังคับallocatorคืนIDเดิมต้องVALIDATION_DRAFT_CONFLICTไม่คืนร่างเก่า. PASS
+
+## Saved transaction existence check — ISSUE-009
+
+TC-SAVE-STALE-COUNTER: transactioncounter0แต่มีแถวเก่าอยู่ ยืนยันdraftใหม่ต้องappendแถวใหม่ก่อนคืนsuccess. PASS. TC-SAVE-MISSING: CONFIRMEDdraftแต่Transactionsหายจากsimulatedrestoreต้องVALIDATION_COMMIT_INTEGRITYและไม่recreate. PASS. TC-SAVE-MISMATCH: แถวจริงไม่ตรงร่างเดิมต้องหยุดsuccessและไม่overwrite. PASS. ReceiptมีtransactionIDและTESTให้ค้นหาได้
+
+Full `npm test`345PASS/0FAIL (exports/confirm-save-final-tests.txt); ทดสอบLINEเฉพาะหลังเพิ่มend-to-endassertions14PASS. Reliability/retry/ownership/AIquota/regressionเดิมผ่าน. Performance3casesเคยเกินbudget2readsระหว่างพัฒนา แก้budgetแบบมีเหตุผลสำหรับPKcolumnscanของjournal/audit2ครั้ง; boundedwritecount/TextFinderและbusinesscacheยังคงตรวจเหมือนเดิม. ไม่ใช่การทดสอบการบันทึกบนGoogleจริง
+
+## Confirmation mismatch investigation — ISSUE-008
+
+TC-CONFIRM-PRESERVE / REQ-X-003: controlled AI response with synthetic cashaccount/amount60/categoryFOOD → LINE preview → ApiDrafts JSON → confirmed transaction; expectedทุกค่าตรงresponseและไม่ถูกBANKdefaultทับ. ActualPASS; node --test tests/line-webhook.test.js12/12. Evidence exports/confirm-mismatch-diagnostic-tests.txt (ignored). Stubไม่ได้ทดสอบrealAI extraction และยังไม่มีConfirmoutputจากรายงานผู้ใช้ จึงยังไม่reproduceหรือresolveISSUE-008. ไม่มีruntimechangeหรือremoteuploadรอบนี้
+
 ## Staging preparation — 2026-11-30
 
 ผู้ใช้สั่งดำเนินการขั้นถัดไปและแจ้งปรับTESTเอง; ไม่ได้อนุญาตproductiondeployment. Localก่อนpush338/338PASS (เพิ่มTC-LINE-ALIASES1กรณี; featureรวม18) หลักฐานexports/line-staging-before-push-tests.txt

@@ -1,5 +1,11 @@
 # Decisions
 
+## ADR-007 — ID allocation and confirmation integrity
+
+2026-11-30: counter Script Properties เป็นhigh-water mark แต่ไม่เป็นหลักฐานว่าIDยังว่างหลังcopy/restore. IdSequenceอ่านMAX(counter,Sheet max ID)ครั้งเดียวต่อตารางหลังได้lock; คงcounterที่สูงกว่าเพื่อไม่ใช้เลขที่เคยจองซ้ำ. Business tablesใช้executioncache; OperationJournal/AuditLogsอ่านเฉพาะคอลัมน์PKไม่ดึงpayloadใหญ่. ยอมเพิ่มboundedIDcolumnreads2ครั้งในการเขียนทั่วไป โดยคงwritecount/TextFinder/replay budgetsเดิม (performancetestsปรับพร้อมเหตุผล)
+
+ApiDrafts.create/Transactions.insertWithinไม่ถือว่าIDที่มีอยู่แปลว่าคำขอใหม่สำเร็จ. เฉพาะreplayที่ข้อมูลตรงกันจึงคืนผลได้; ก่อนตอบconfirmationต้องมีTransactionsอ้างอิงเพียงแถวเดียวตรงbusinessfieldsของdraft. Missing/mismatchedหรือรายการที่ถูกแก้หลังบันทึก:แจ้งให้ตรวจสอบ ไม่repair/recreate/overwriteอัตโนมัติ. ReceiptระบุtransactionIDและTEST/PRODUCTIONเพื่อค้นหาไฟล์ถูกต้อง. ไม่เพิ่มschemaหรือเปลี่ยนcredentials
+
 ## ADR-006 — staging on shared HEAD after explicit TEST switch
 
 2026-11-30: ผู้ใช้สั่งขั้นถัดไปและยืนยันปรับ TEST แล้ว ตรวจUIได้ DB_TARGET=TEST และ test/prod Spreadsheet IDs ต่างกัน. Gateway remoteอ่าน development HEAD จึงสำรองก่อนpushและไม่เปลี่ยน versioned deployment/config LINE/credentials. ไม่สร้าง staging project ใหม่เพราะผู้ใช้เลือกสลับ TEST ของระบบเดิมแล้ว. เพิ่ม alias ตรงกับ Message Actions จริงเพื่อคง OA config เดิม

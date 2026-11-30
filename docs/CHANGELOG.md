@@ -1,5 +1,19 @@
 # LINE enhancement changelog
 
+## 2026-11-30 — ISSUE-008/009 local fixes
+
+- Database.gs:maxNumericId/IdSequence.next ตรวจfloorจากSheetป้องกันรหัสร่าง/ธุรกรรม/journal/auditซ้ำเมื่อpropertiesตามหลังข้อมูล
+- ApiDraftService.gs:sameDraftInput/create/confirmedPublic ตรวจbindingและแถวจริงตรงpayloadก่อนตอบsuccess; receiptเพิ่มIDและDBtarget
+- TransactionService.gs:insertWithin ปฏิเสธIDoccupiedที่ไม่ใช่replayตรงคำขอ แทนคืนแถวเก่าโดยไม่เขียน
+- เพิ่มregressionในdatabase/line-webhook/api-drafts; ปรับperformancebudgetsสำหรับPKread2ครั้งพร้อมเหตุผล; full345PASS/targeted14PASS
+- ไม่แก้ธุรกรรมเก่าหรือเติมข้อมูลที่ไม่พบอัตโนมัติ; userยืนยันTESTล่าสุดและเตรียมuploadตามauthorizationเดิม
+
+## 2026-11-30 — Phase6 / ISSUE-008 investigation
+
+- รับรายงานConfirmไม่ตรง; ตรวจAiService/ApiDraftService/LineService; ยังรอoutputConfirmจริง ไม่แก้runtimeหรือข้อมูลการเงินจากการคาดเดา
+- tests/line-webhook.test.js เพิ่มcontrolledfixtureยืนยันamount/account/category/itemคงเดิมจากAIresponseถึงpreview/draft/commit; targeted12PASS; testไม่แทนrealAI extraction
+- อัปเดตISSUES/PROGRESS/HANDOVER/TEST_REPORT เพื่อรับช่วงต่อ; ไม่push/deployในรอบinvestigationนี้
+
 ## 2026-11-30 — Phase6 / P6-T2 staging preparation
 
 - อ่านremotebackupmain39/gateway2ไฟล์; พบgatewaydevelopmentHEAD+DBPRODUCTION จึงตรวจtargetก่อนเขียน ผู้ใช้สลับTESTเองและอนุญาตต่อ; UIยืนยันtest/prodไฟล์แยก

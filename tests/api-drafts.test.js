@@ -39,6 +39,48 @@ function setup(clientInput = {}) {
 
 const coffee = { transaction_type: 'EXPENSE', transaction_date: '2026-11-27', amount: 65, category: 'อาหาร', item_name: 'กาแฟ', source_text: 'กาแฟ 65' };
 
+test('confirmed draft with missing transaction must not return a false saved acknowledgement', () => {
+  const s = setup(), d = s.draft(coffee).data;
+  const params = { draft_id: d.draft_id, confirm_token: d.confirm_token };
+  assert.equal(s.call('draft.confirm', params).ok, true);
+  // Simulate an inconsistent Sheet restore, not an application delete operation.
+  const sheet = s.ctx.__ss.getSheetByName('Transactions');
+  sheet.data = [sheet.data[0]];
+  s.ctx.Database.resetExecutionCache();
+  const retried = s.call('draft.confirm', params);
+  assert.equal(retried.ok, false);
+  assert.equal(retried.code, 'VALIDATION_COMMIT_INTEGRITY');
+  assert.equal(s.rows('Transactions').length, 0, 'never silently recreate a previously acknowledged transaction');
+});
+
+test('stale transaction counter still writes a new transaction before acknowledging confirmation', () => {
+  const s = setup(), d = s.draft(coffee).data;
+  s.ctx.Transactions.create({ transaction_type: 'EXPENSE', transaction_date: '2026-11-27', amount: 62,
+    item_name: 'รายการเก่าทดสอบ', from_account_id: s.kbank.account_id, owner_id: s.dad.owner_id, category_id: s.food.category_id },
+    { actor: s.actor, idempotencyKey: key() });
+  s.ctx.IdSequence.reset();
+  s.ctx.__props['ID_SEQ_' + s.ctx.Database.spreadsheetKey() + '_Transactions'] = '0';
+  s.ctx.Database.resetExecutionCache();
+  const saved = s.call('draft.confirm', { draft_id: d.draft_id, confirm_token: d.confirm_token });
+  assert.equal(saved.ok, true, JSON.stringify(saved));
+  assert.match(saved.data.summary_text, /รายการ #\d+ · ฐานข้อมูล TEST/);
+  assert.equal(s.rows('Transactions').length, 2);
+  assert.equal(s.rows('Transactions').find(t => t.transaction_id === saved.data.transaction_id).amount, 65);
+});
+
+test('confirmed draft pointing at a different transaction must not acknowledge stale financial data', () => {
+  const s = setup(), d = s.draft(coffee).data;
+  const params = { draft_id: d.draft_id, confirm_token: d.confirm_token };
+  assert.equal(s.call('draft.confirm', params).ok, true);
+  const tx = s.rows('Transactions')[0];
+  s.ctx.Database.updateRows('Transactions', [{ ...tx, amount: 62 }]);
+  const retried = s.call('draft.confirm', params);
+  assert.equal(retried.ok, false);
+  assert.equal(retried.code, 'VALIDATION_COMMIT_INTEGRITY');
+  assert.equal(s.rows('Transactions').length, 1);
+  assert.equal(s.rows('Transactions')[0].amount, 62, 'do not overwrite historical/user-edited data');
+});
+
 test('masters.list: คืนเฉพาะข้อมูลหลักที่ใช้งานอยู่และค่าเริ่มต้นของการเชื่อมต่อ; ต้องมีสิทธิ์ READ', () => {
   const s = setup();
   s.ctx.MasterData.setActive('owner', s.mom.owner_id, false, { idempotencyKey: key(), actor: s.actor });

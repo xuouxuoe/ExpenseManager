@@ -418,6 +418,15 @@ var ApiDrafts = (function () {
 
   // ---------- Actions ----------
 
+  function sameDraftInput(row, tx, call) {
+    return row && row.client_id === call.client.client_id && row.actor_id === call.actor.actorId &&
+      row.channel_user_id === (call.channelUserId || '') && Util.stableStringify(JSON.parse(row.draft_json)) === Util.stableStringify(tx);
+  }
+
+  function draftConflict() {
+    return invalid('DRAFT_CONFLICT', 'draft_id', 'รหัสร่างขัดแย้งกับข้อมูลเดิม กรุณาส่งข้อความใหม่หรือติดต่อผู้ดูแล');
+  }
+
   /** draft.create: คืนร่าง + confirm_token (token คำนวณใหม่ได้เมื่อ retry ด้วย request_id เดิม) */
   function create(params, call) {
     var client = call.client;
@@ -426,6 +435,8 @@ var ApiDrafts = (function () {
     var payload = { client_id: client.client_id, channel_user_id: call.channelUserId || '', tx: tx };
     var result = Operation.run({ operationType: 'API_DRAFT_CREATE', idempotencyKey: call.requestId, payload: payload, actor: call.actor }, function (ctx) {
       var id = ctx.id(SHEET, 'draft');
+      var prior = findDraft(id);
+      if (prior && (!ctx.replay || !sameDraftInput(prior.row, tx, call))) throw draftConflict();
       var token = tokenFor(id, client.client_id, true);
       var row = {
         draft_id: id,
@@ -445,6 +456,8 @@ var ApiDrafts = (function () {
       return { draft_id: id };
     }).result;
     var found = findDraft(result.draft_id);
+    // Covers older COMMITTED journals that accidentally referenced an unrelated existing row.
+    if (!found || !sameDraftInput(found.row, tx, call)) throw draftConflict();
     var out = toPublic(found.row, { duplicates: isPlan(tx) || tx.kind === 'LINE_ACTION' ? [] : duplicatesOf(tx) });
     if (found.row.draft_status === 'PENDING') out.confirm_token = tokenFor(found.row.draft_id, client.client_id, false);
     return out;
@@ -458,7 +471,7 @@ var ApiDrafts = (function () {
   function confirmFound(found, call) {
     var data = JSON.parse(found.row.draft_json);
     if (data.kind === 'LINE_ACTION') LineActions.assertScope(data, call);
-    if (found.row.draft_status === 'CONFIRMED') return toPublic(found.row);
+    if (found.row.draft_status === 'CONFIRMED') return confirmedPublic(found.row);
     assertPending(found, call);
     var tx = JSON.parse(found.row.draft_json);
     if (tx.kind === 'LINE_ACTION') return confirmLine(found, call);
@@ -479,7 +492,27 @@ var ApiDrafts = (function () {
       setStatus(current, 'CONFIRMED', ctx, { transaction_id: saved.transaction_id });
       return { draft_id: draftId, transaction_id: saved.transaction_id };
     });
-    return toPublic(findDraft(draftId).row);
+    return confirmedPublic(findDraft(draftId).row);
+  }
+
+  /** Never acknowledge a saved expense whose referenced transaction is absent in the current Sheet. */
+  function confirmedPublic(row) {
+    var data = JSON.parse(row.draft_json);
+    var needsTransaction = !isPlan(data) && (data.kind !== 'LINE_ACTION' || data.action === 'SPEND');
+    if (row.draft_status !== 'CONFIRMED') throw invalid('COMMIT_INTEGRITY', 'draft_status', 'ยังยืนยันสถานะการบันทึกไม่ได้ กรุณาให้ผู้ดูแลตรวจสอบร่างนี้');
+    if (needsTransaction) {
+      var hits = row.transaction_id ? Database.findRowsByValue('Transactions', 'transaction_id', row.transaction_id) : [];
+      var expected = data.kind === 'LINE_ACTION' ? data.input : data;
+      var actual = hits.length === 1 ? hits[0].row : null;
+      var same = actual && Validation.toSatang(actual.amount, 'amount') === Validation.toSatang(expected.amount, 'amount');
+      ['transaction_type', 'transaction_date', 'from_account_id', 'to_account_id', 'owner_id', 'category_id', 'item_name', 'budget_id'].forEach(function (field) {
+        if (expected[field] !== undefined && String(actual && actual[field] || '') !== String(expected[field] || '')) same = false;
+      });
+      if (!same) throw invalid('COMMIT_INTEGRITY', 'transaction_id', 'ไม่พบรายการที่ตรงกับร่างนี้ในฐานข้อมูลปัจจุบัน หรือรายการถูกแก้ไขภายหลัง กรุณาตรวจรายการบนหน้าเว็บ ระบบจะไม่แจ้งว่าบันทึกสำเร็จหรือสร้างรายการซ้ำอัตโนมัติ');
+    }
+    var out = toPublic(row);
+    if (needsTransaction) out.summary_text += '\nรายการ #' + row.transaction_id + ' · ฐานข้อมูล ' + Database.currentTarget();
+    return out;
   }
 
   /** ร่าง LINE ใหม่ใช้ lock เดียวสำหรับ recheck/status/financial writes รวมทั้ง recovery */
@@ -495,7 +528,7 @@ var ApiDrafts = (function () {
       setStatus(current, 'CONFIRMED', ctx, { transaction_id: saved.transaction_id || '' });
       return { draft_id: draftId };
     });
-    return toPublic(findDraft(draftId).row);
+    return confirmedPublic(findDraft(draftId).row);
   }
 
   /**

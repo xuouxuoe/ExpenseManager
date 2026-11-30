@@ -1,5 +1,29 @@
 # Issues
 
+## ISSUE-009 — saved acknowledgement without matching transaction
+
+- พบ: 2026-11-30; Phase6/P6-T2; Status: RESOLVED (local fix; รอทดสอบหลังupload)
+- รายละเอียด: ผู้ใช้แจ้งLINEตอบบันทึกแต่หาแถวใหม่ไม่พบ และยืนยันว่าดูTransactionsในTEST/DB_TARGETยังTEST
+- Error: false success acknowledgement; ไม่มีexceptionจากโค้ดเดิม
+- Reproduce: fixturecounterTransactionsล้าหลังทำให้insertWithinคืนแถวเก่าโดยไม่append; หรือrestoreทำให้CONFIRMEDdraftยังอยู่แต่Transactionsที่อ้างหาย
+- Root causeที่ตรวจพบ: earlyreturn existing transaction/CONFIRMEDdraftไม่ตรวจว่าเป็นข้อมูลเดิมของคำขอและมีแถวจริงตรงกับdraft; อาการเชื่อมกับISSUE-008 แต่ยังไม่ได้อ่านข้อมูลSheetจริงเพื่อยืนยันcounterผู้ใช้
+- วิธีแก้: floorIDจากSheet, ตรวจIDoccupiedกับpayloadเฉพาะin-flight replay; confirmedPublicตรวจstatus/จำนวนแถว/ยอด/ประเภท/วันที่/IDs/item/budgetก่อนตอบsuccess; แจ้งtransactionIDและDBtarget
+- ผล: full345PASS; ไม่มีการลบ/แก้/เติมธุรกรรมเก่าอัตโนมัติ หากรายการถูกแก้หลังบันทึกและไม่ตรงร่างเก่า ให้ตรวจหน้าเว็บแทนการคืนsuccessเดิม
+- ไฟล์: Database.gs,TransactionService.gs,ApiDraftService.gs และtestsที่เกี่ยวข้อง
+- ป้องกัน: missing/mismatched referenceต้องหยุดsuccess ไม่สร้างทดแทนโดยอัตโนมัติ; realTESTacceptanceรอผู้ใช้
+
+## ISSUE-008 — confirmation differs from submitted message (user report)
+
+- พบ: 2026-11-30; Phase6/P6-T2; Status: RESOLVED (reproduced locally; รอทดสอบมือถือหลังupload)
+- รายละเอียด/ผลกระทบ: ผู้ใช้ทดสอบมือถือแจ้งConfirmไม่ตรงกับข้อความ; ข้อความเป็นnatural languageที่มีชื่อรายการ ยอด บัญชี และหมวดระบุชัดเจน (ไม่บันทึกข้อความส่วนบุคคลลงเอกสาร)
+- Error: ผู้ใช้ยืนยันว่าได้ข้อความบันทึกแล้วของรายการอื่นทันทีหลังส่ง ไม่ได้กดยืนยันก่อน
+- Reproduce: สร้างและconfirmfixtureเก่า62 จากนั้นลดID_SEQของApiDraftsเป็น0และส่งfixtureใหม่60; ก่อนแก้ได้ร่างเก่าCONFIRMEDกลับมา (testFAIL1!==2); ไม่ใช้ชื่อบุคคล/เลขบัญชีจริงในfixture
+- Root causeที่ตรวจพบในโค้ด: IdSequenceเชื่อcounterที่เป็นตัวเลขแม้ต่ำกว่าSheet; appendRowsIfAbsentข้ามIDเดิมและcreateคืนร่างนั้นโดยไม่เทียบpayload. ยังไม่ได้อ่านcounterจริงผู้ใช้ จึงไม่สรุปว่ามีการrestoreเกิดขึ้นจริง
+- ทดลอง/ผล: ตรวจAiParser.normalize/parse, ApiDrafts.toTransactionInput/summary, LINE draftFromParsed; เพิ่มcontrolledtestด้วยข้อมูลจำลองยอด60บัญชีCASHที่ต่างจากdefaultBANK พบว่าเมื่อAIคืนID/amountถูกต้อง preview/draft/confirmเก็บค่าเดิมครบ (tests/line-webhook.test.js 12/12PASS) ไม่ใช่หลักฐานว่าAIจริงอ่านถูก; ยังไม่มีผลreproductionจากoutputจริง
+- วิธีแก้ที่เลือก: MAX(counter,Sheet max ID)ภายในlockและใช้cachedbusinessdata/PKcolumnของjournal-audit; guardก่อนappendและก่อนreturncreateต้องตรงclient/channel/actor/payload; ไม่แก้ธุรกรรมหรือcredentials/Production
+- ไฟล์: AiService.gs,ApiDraftService.gs,LineService.gs,LineRichMenu.gs (กำลังตรวจ)
+- ป้องกัน: เพิ่มregressionจากตัวอย่างที่ทำซ้ำได้ก่อนรายงานRESOLVED
+
 ## ISSUE-007 — external automation cannot complete schema check
 
 - พบ: 2026-11-30; Phase6/P6-T2; Status: DEFERRED

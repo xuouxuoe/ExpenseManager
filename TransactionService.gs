@@ -273,7 +273,20 @@ var Transactions = (function () {
     var id = ctx.id(SHEET, 'transaction');
     var rows = Database.readAll(SHEET).rows;
     var existing = rows.filter(function (r) { return r.transaction_id === id; })[0];
-    if (existing) return existing; // replay หลังเขียนสำเร็จแล้ว
+    if (existing) {
+      // Only replay an existing row for the same in-flight request. An occupied ID is not a new write.
+      var same = ctx.replay && !existing.reversal_of && !existing.plan_id &&
+        Validation.toSatang(existing.amount, 'amount') === Validation.toSatang(input.amount, 'amount');
+      ['transaction_type', 'transaction_date', 'from_account_id', 'to_account_id', 'from_sub_account_id', 'to_sub_account_id',
+        'owner_id', 'category_id', 'item_name', 'description', 'note', 'budget_id', 'external_ref'].forEach(function (field) {
+        if (input[field] === undefined) return;
+        function normalized(v) { return String(v === null || v === undefined ? '' : v).trim().replace(/\r\n?/g, '\n'); }
+        if (normalized(existing[field]) !== normalized(input[field])) same = false;
+      });
+      if (opts.source && existing.source !== opts.source) same = false;
+      if (!same) throw fail('ID_CONFLICT', 'transaction_id', 'รหัสรายการขัดแย้งกับข้อมูลเดิม ระบบยังไม่บันทึกรายการใหม่นี้ กรุณาส่งข้อความใหม่หรือติดต่อผู้ดูแล');
+      return existing;
+    }
     var masters = Projection.loadMasters();
     var row = validate(stripControl(input), masters, null, opts);
     if (opts.source) row.source = Validation.requireEnum(opts.source, Config.ENUMS.TRANSACTION_SOURCE, 'source');
