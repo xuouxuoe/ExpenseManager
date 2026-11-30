@@ -1,5 +1,9 @@
 # Handover
 
+## Push 3af1b6d — 2026-11-30
+
+DONE: ผู้ใช้สั่ง push ทั้งสอง (ISSUE-010). backup remote ต่างเฉพาะ LineRichMenu.gs; git push main 226e219→3af1b6d SHA ตรง; clasp push + pull แยก 42/42 ตรง. ไม่แตะ deployment/DB_TARGET. รอผู้ใช้ยืนยัน `บัญชี: KTC Visa` ใน LINE
+
 ## ISSUE-010 — 2026-11-30
 
 ผู้ใช้พิมพ์ `KTC Visa` แล้วไม่พบบัญชี: ชื่อนั้นเป็นชื่อแสดง (Settings) ไม่ใช่ account_name. แก้ LineAccess.resolve ให้รับชื่อแสดง/normalize และ error แสดงตัวเลือก; แม่แบบเติมชื่อแสดง. 351/351 PASS; commit ในเครื่อง ยังไม่ push

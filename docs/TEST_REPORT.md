@@ -1,5 +1,9 @@
 # Test report
 
+## Push verification 3af1b6d — 2026-11-30
+
+git ls-remote main = 3af1b6d ตรง local; clasp push + pull แยก 42/42 ไม่มีต่าง; ใช้ผล npm test 351/351 ของ commit เดียวกัน. NOT_RUN: LINE จริง
+
 ## ISSUE-010 fix — 2026-11-30
 
 `npm test` 351 PASS/0 FAIL. ใหม่ TC-ACCOUNT-DISPLAY-NAME: ชื่อแสดง `KTC Visa`, `ktc   visa`, ชื่อจริง และรหัส สร้างร่างได้ทั้งฟอร์มรอชำระและผ่อน; ชื่อที่ไม่มีได้ข้อความ ไม่พบบัญชี พร้อมรายการให้เลือก; แม่แบบเติมชื่อแสดง; ไม่เรียก AI. NOT_RUN: LINE จริงหลังแก้

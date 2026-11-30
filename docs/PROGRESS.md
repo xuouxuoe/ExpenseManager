@@ -5,6 +5,7 @@ Updated: 2026-11-30T18:02:00+07:00
 - Current Phase: 6
 - Current Task: P6-T2 (external acceptance)
 - Task Status: TESTING
+- Push 3af1b6d 2026-11-30: DONE GitHub + Apps Script HEAD (42/42); ISSUE-010 รอผู้ใช้ยืนยันใน LINE
 - ISSUE-010 (ชื่อแสดงบัญชีในฟอร์ม LINE) 2026-11-30: RESOLVED local 351/351; รอ push และผู้ใช้ยืนยัน
 - Push 0aeeed3 2026-11-30: DONE GitHub main (SHA ตรง) + Apps Script HEAD (pull 42/42 ตรง); รอทดสอบ LINE จริง
 - One-time pending payments 2026-11-30: DONE local (ฟอร์ม+แม่แบบ ONE_TIME); npm test 350/350 + preview; commit รวมกับ plan templates; ยังไม่ push/LINE จริง
