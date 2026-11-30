@@ -1,5 +1,9 @@
 # Test report
 
+## Push verification 0f32113 — 2026-11-30
+
+git ls-remote main = 0f32113 ตรง local; clasp push + pull แยก 42/42 ไม่มีต่าง; ใช้ผล npm test 354/354 ของ commit เดียวกัน. NOT_RUN: AI/LINE จริง
+
 ## ISSUE-011 card payment via chat — 2026-11-30
 
 `npm test` 354 PASS/0 FAIL. ใหม่: AI ตอบ EXPENSE+to บัตรกดเงินสด+หมวด → ร่าง ชำระค่าบัตร/หนี้ จาก KBank → TTB Cash ไม่มีหมวด; ยืนยัน → Transactions CREDIT_PAYMENT 3295 category ว่าง; AI ตอบ CREDIT_PAYMENT ตรง ๆ ได้ร่างเดียวกัน; EXPENSE ที่ปลายทางเป็นบัญชีสินทรัพย์ยังถูกปฏิเสธ; schema AI มี CREDIT_PAYMENT. NOT_RUN: AI จริง/LINE จริง
