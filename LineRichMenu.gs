@@ -32,16 +32,27 @@ var LineAccess = (function () {
     // ชื่อจริงหรือชื่อแสดงของบัญชีก็ได้ (หน้าเว็บแสดงชื่อแสดง)
     var found = ids.length ? ids : rows.filter(function (r) { return norm(r[nameField]) === v || norm(label(r, sheet, nameField, names)) === v; });
     if (found.length === 1) return found[0];
-    var options = rows.map(function (r) { return label(r, sheet, nameField, names); }).filter(function (n) { return n; }).slice(0, 15);
+    // ชื่อแสดงไม่บังคับไม่ซ้ำ: ชื่อที่ซ้ำกันให้แสดงรหัสต่อท้ายเพื่อให้ผู้ใช้เลือกด้วยรหัสได้
+    var count = {};
+    rows.forEach(function (r) { var n = norm(label(r, sheet, nameField, names)); count[n] = (count[n] || 0) + 1; });
+    var options = rows.map(function (r) {
+      var n = label(r, sheet, nameField, names);
+      return n && count[norm(n)] > 1 ? n + ' (รหัส ' + r[idField] + ')' : n;
+    }).filter(function (n) { return n; }).slice(0, 15);
     fail((found.length ? 'ชื่อ' + what + 'ซ้ำ: "' : 'ไม่พบ' + what + ' "') + String(value).trim().slice(0, 60) + '"' +
       (options.length ? '\nเลือกจาก: ' + options.join(', ') : '') + '\nหรือใช้รหัสจากหน้าเว็บ');
+  }
+  /** บัญชีจากชื่อ/ชื่อแสดง/รหัส เฉพาะบัญชีที่เจ้าของเริ่มต้นใช้ได้ (ของตัวเองหรือ shared) — ชื่อซ้ำกับบัญชีของเจ้าของอื่นไม่ถือว่าซ้ำ */
+  function ownAccount(value, s) {
+    var row = resolve(value, 'Accounts', 'account_id', 'account_name', function (a) { return !a.owner_id || a.owner_id === s.owner.owner_id; });
+    return account(row.account_id, s);
   }
   function budget(id, s) {
     var b = Database.readAll('Budgets').rows.filter(function (r) { return r.budget_id === String(id) && r.is_active === true && r.owner_id === s.owner.owner_id; })[0];
     if (!b) fail('งบถูกปิด ไม่พบ หรือเป็นของเจ้าของอื่น');
     return b;
   }
-  return { scope: scope, account: account, resolve: resolve, budget: budget, fail: fail, label: label };
+  return { scope: scope, account: account, ownAccount: ownAccount, resolve: resolve, budget: budget, fail: fail, label: label };
 })();
 
 var AMOUNT_PLACEHOLDER = '[ยอดเงิน]';
@@ -73,6 +84,8 @@ var QuickTemplates = (function () {
     var s = LineAccess.scope(call), a = LineAccess.account(item.account_id, s);
     var cat = LineAccess.resolve(item.category_id, 'Categories', 'category_id', 'category_name', function (c) { return c.category_type === categoryType(item.transaction_type); });
     var out, accName = LineAccess.label(a, 'Accounts', 'account_name');
+    // ชื่อแสดงซ้ำกับบัญชีอื่นของเจ้าของเดียวกัน: เติมรหัสแทน เพื่อให้ส่งฟอร์มได้ทันที
+    try { if (LineAccess.ownAccount(accName, s).account_id !== a.account_id) accName = a.account_id; } catch (e) { accName = a.account_id; }
     if (item.transaction_type === 'PLAN') {
       // เติมฟอร์ม "เพิ่มรายการผ่อน" ที่ระบบอ่านเอง (ไม่เรียก AI); ช่องที่ว่างผู้ใช้กรอกก่อนส่ง
       out = 'เพิ่มรายการผ่อน\nชื่อรายการ: ' + item.item_name + '\nยอดรวมที่ต้องชำระ:' + (item.amount === '' ? '' : ' ' + item.amount) +
@@ -234,7 +247,7 @@ var LineRichMenu = (function () {
       var date = Validation.requireDate(required(f, 'วันที่เริ่มชำระ'), 'first_payment_date');
       var count = required(f, 'จำนวนงวด');
       if (!/^\d+$/.test(count) || Number(count) < 2) LineAccess.fail('จำนวนงวดผ่อนต้องเป็นจำนวนเต็มตั้งแต่ 2 งวด');
-      account = LineAccess.resolve(required(f, 'บัญชี'), 'Accounts', 'account_id', 'account_name'); LineAccess.account(account.account_id, s);
+      account = LineAccess.ownAccount(required(f, 'บัญชี'), s);
       cat = LineAccess.resolve(required(f, 'หมวดหมู่'), 'Categories', 'category_id', 'category_name', function (c) { return c.category_type === 'EXPENSE'; });
       data = { action: 'PLAN', input: { plan_type: 'INSTALLMENT', item_name: required(f, 'ชื่อรายการ'), principal_amount: amount(required(f, 'ยอดรวมที่ต้องชำระ')),
         interest_amount: 0, fee_amount: 0, installment_count: Number(count), purchase_date: Util.todayIso(), first_payment_month: Number(date.slice(0, 7).replace('-', '')),
@@ -243,7 +256,7 @@ var LineRichMenu = (function () {
     } else if (kind === ONE_TIME_FORM_HEAD) {
       f = fields(body, ['ชื่อรายการ', 'ยอดเงิน', 'ครบกำหนด', 'บัญชี', 'หมวดหมู่', 'หมายเหตุ']);
       var due = dueDate(required(f, 'ครบกำหนด')), dueYm = Number(due.slice(0, 7).replace('-', ''));
-      account = LineAccess.resolve(required(f, 'บัญชี'), 'Accounts', 'account_id', 'account_name'); LineAccess.account(account.account_id, s);
+      account = LineAccess.ownAccount(required(f, 'บัญชี'), s);
       cat = LineAccess.resolve(required(f, 'หมวดหมู่'), 'Categories', 'category_id', 'category_name', function (c) { return c.category_type === 'EXPENSE'; });
       data = { action: 'PLAN', input: { plan_type: 'ONE_TIME', item_name: required(f, 'ชื่อรายการ'), principal_amount: amount(required(f, 'ยอดเงิน')),
         interest_amount: 0, fee_amount: 0, installment_count: 1, purchase_date: Util.todayIso(), first_payment_month: dueYm, first_saving_month: dueYm,
@@ -265,7 +278,7 @@ var LineRichMenu = (function () {
       f = fields(body, ['ชื่องบ/ทริป', 'บริบทงบ', 'วันที่', 'รายการ', 'ยอดเงิน', 'บัญชี', 'หมวดหมู่']);
       var binding = getContext(required(f, 'บริบทงบ'), call), b = LineAccess.budget(binding.budget_id, s);
       if (required(f, 'ชื่องบ/ทริป') !== b.budget_name.slice(0, 65)) LineAccess.fail('ชื่องบไม่ตรงกับงบที่เลือก กรุณาเลือกจากเมนูใหม่');
-      account = LineAccess.resolve(required(f, 'บัญชี'), 'Accounts', 'account_id', 'account_name'); LineAccess.account(account.account_id, s);
+      account = LineAccess.ownAccount(required(f, 'บัญชี'), s);
       cat = LineAccess.resolve(required(f, 'หมวดหมู่'), 'Categories', 'category_id', 'category_name', function (c) { return c.category_type === 'EXPENSE'; });
       data = { action: 'SPEND', input: { item_name: required(f, 'รายการ'), amount: amount(required(f, 'ยอดเงิน')), transaction_date: Validation.requireDate(required(f, 'วันที่'), 'transaction_date'),
         transaction_type: Ledger.isLiability(account.account_type) ? 'CREDIT_PURCHASE' : 'EXPENSE', from_account_id: account.account_id,

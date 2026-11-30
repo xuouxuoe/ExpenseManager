@@ -1,5 +1,9 @@
 # LINE enhancement changelog
 
+## 2026-11-30 — ISSUE-010 round 2
+
+- LineAccess.ownAccount (owner/shared scope) ใช้ในฟอร์มผ่อน/รอชำระ/ใช้เงินงบ; options แสดง (รหัส N) เมื่อชื่อซ้ำ; template form fallback เป็นรหัส; 353/353 PASS
+
 ## 2026-11-30 — ISSUE-010 account display names in LINE forms
 
 - LineAccess.resolve รับ display name + normalize + error พร้อมตัวเลือก; template form ใช้ display name; 351/351 PASS

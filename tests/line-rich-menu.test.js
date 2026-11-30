@@ -412,3 +412,35 @@ test('TC-ACCOUNT-DISPLAY-NAME: LINE forms accept the account display name shown 
   assert.match(t.fillInText, /บัญชี: KTC Visa/);
   assert.equal(s.ai.count, 0);
 });
+
+test('TC-ACCOUNT-DUP-DISPLAY: same display name on another owner resolves to own account; same-owner duplicate lists ids and id works', () => {
+  const s = setup(), req = () => ({ actor: s.actor, idempotencyKey: key() });
+  s.ctx.MasterData.update('account', s.card.account_id, { account_name: 'Card', account_type: 'CREDIT_CARD', owner_id: s.owner.owner_id, display_name: 'KTC Visa' }, req());
+  const other = plain(s.ctx.MasterData.create('account', { account_name: 'Card2', account_type: 'CREDIT_CARD', owner_id: s.otherOwner.owner_id, display_name: 'KTC Visa' }, req()));
+  const form = acc => 'เพิ่มรายการรอชำระ\nชื่อรายการ: ค่าประกัน\nยอดเงิน: 100\nครบกำหนด: สิ้นเดือนนี้\nบัญชี: ' + acc + '\nหมวดหมู่: อาหาร\nหมายเหตุ:';
+  assert.deepEqual(s.send(form('KTC Visa')).results, ['draft']);
+  s.confirm();
+  assert.equal(s.rows('PaymentPlans')[0].account_id, s.card.account_id);
+  // other owner's account is not offered and cannot be chosen even by id
+  assert.match(s.send(form(other.account_id)).results[0], /^error:/);
+  assert.doesNotMatch(s.last()[0].text, /Card2/);
+  // genuine duplicate within the same owner: options show ids, id resolves
+  const dup = plain(s.ctx.MasterData.create('account', { account_name: 'KTC Old', account_type: 'CREDIT_CARD', owner_id: s.owner.owner_id, display_name: 'KTC Visa' }, req()));
+  assert.match(s.send(form('KTC Visa')).results[0], /^error:/);
+  const msg = s.last()[0].text;
+  assert.match(msg, /ชื่อบัญชีซ้ำ/);
+  assert.ok(msg.includes('KTC Visa (รหัส ' + s.card.account_id + ')') && msg.includes('KTC Visa (รหัส ' + dup.account_id + ')'), msg);
+  assert.deepEqual(s.send(form(dup.account_id)).results, ['draft']);
+  assert.equal(s.ai.count, 0);
+});
+
+test('TC-TEMPLATE-DUP-DISPLAY: template prefill uses account id when its display name is ambiguous, so the form sends', () => {
+  const s = setup(), req = () => ({ actor: s.actor, idempotencyKey: key() });
+  s.ctx.MasterData.update('account', s.card.account_id, { account_name: 'Card', account_type: 'CREDIT_CARD', owner_id: s.owner.owner_id, display_name: 'KTC Visa' }, req());
+  s.ctx.MasterData.create('account', { account_name: 'KTC Old', account_type: 'CREDIT_CARD', owner_id: s.owner.owner_id, display_name: 'KTC Visa' }, req());
+  assert.equal(s.save(s.template({ transaction_type: 'ONE_TIME', item_name: 'ค่าน้ำ', amount: '350', account_id: s.card.account_id })).ok, true);
+  s.send('รายการประจำ');
+  const fill = s.last()[0].contents.body.contents.find(x => x.action && x.action.label === 'รอชำระ: ค่าน้ำ').action.fillInText;
+  assert.match(fill, new RegExp('บัญชี: ' + s.card.account_id + '\n'));
+  assert.deepEqual(s.send(fill.replace('ครบกำหนด:', 'ครบกำหนด: สิ้นเดือนนี้')).results, ['draft']);
+});

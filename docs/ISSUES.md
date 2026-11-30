@@ -2,11 +2,12 @@
 
 ## ISSUE-010 — LINE form rejects account display name
 
-- พบ: 2026-11-30 (ผู้ใช้รายงานหลัง push 0aeeed3); Status: RESOLVED local (รอผู้ใช้ยืนยันหลัง push)
+- พบ: 2026-11-30 (ผู้ใช้รายงานหลัง push 0aeeed3); Status: RESOLVED local รอบ 2 (รอผู้ใช้ยืนยันหลัง push)
 - อาการ: ฟอร์ม LINE กรอก `บัญชี: KTC Visa` แล้วได้ "ไม่พบหรือชื่อซ้ำ: account_name"
 - สาเหตุ: หน้าเว็บ/AI แสดง "ชื่อแสดง" ของบัญชี (Settings `account.display_name.<id>`) แต่ LineAccess.resolve เทียบเฉพาะ Accounts.account_name และไม่ normalize ช่องว่างซ้อน
 - แก้: resolve รับรหัส ชื่อจริง หรือชื่อแสดง (normalize แบบ MasterData); error บอกชื่อบัญชี/หมวดที่เลือกได้; แม่แบบเติมชื่อแสดง. ไม่แก้ข้อมูล
 - ทดสอบ: TC-ACCOUNT-DISPLAY-NAME; npm test 351/351
+- รอบ 2 (หลัง push 3af1b6d): ผู้ใช้ได้ "ชื่อบัญชีซ้ำ: KTC Visa" และรายการตัวเลือกมี KTC Visa 2 ครั้ง — ชื่อแสดงไม่บังคับไม่ซ้ำ และ resolve ค้นทุกบัญชีรวมของเจ้าของอื่น. แก้: ฟอร์มค้นเฉพาะบัญชีของเจ้าของเริ่มต้น/shared (ownAccount) ตัวเลือกไม่แสดงบัญชีเจ้าของอื่น; ชื่อซ้ำจริงแสดง `ชื่อ (รหัส N)` ให้ใช้รหัส; แม่แบบเติมรหัสเมื่อชื่อแสดงกำกวม. ยังไม่ทราบว่า KTC Visa อีกบัญชีเป็นของเจ้าของใด (agent ไม่เห็นข้อมูลจริง) — ถ้าเป็นของเจ้าของเดียวกัน ผู้ใช้ต้องใช้รหัสหรือแก้ชื่อแสดงในหน้าเว็บ. TC-ACCOUNT-DUP-DISPLAY, TC-TEMPLATE-DUP-DISPLAY; 353/353
 
 ## ISSUE-009 — saved acknowledgement without matching transaction
 
