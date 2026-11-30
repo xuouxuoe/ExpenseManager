@@ -1,11 +1,11 @@
 # Progress — authoritative current status
 
-Updated: 2026-11-30T17:55:00+07:00
+Updated: 2026-11-30T17:59:00+07:00
 
 - Current Phase: 6
 - Current Task: P6-T2 (external acceptance)
 - Task Status: TESTING
-- Push task: IN_PROGRESS; ผู้ใช้ระบุให้pushทั้งAppsScriptและGitHub. กำลังcommitงานAIเดิม10ไฟล์ที่ค้างเพื่อให้sourceบนGitHubตรงruntime แล้วpushfeaturebranch ไม่mergemain/ไม่deployProduction
+- Push task: DONE; ผู้ใช้ระบุทั้งAppsScript/GitHub. รวมbaselineAI/Word10ไฟล์ในcommit7767f86แล้วและpushorigin/feature/line-rich-menu-enhancement; remoteSHAตรงlocal. AppsScriptalreadyuptodateและisolatedpull42/42ตรงกัน ไม่มีmergemain/Productiondeploy
 - Current Issue: ISSUE-008/009 CLOSED หลังผู้ใช้แจ้งผลทดสอบหลังpatchว่า “ตรงแล้ว” (USER_REPORTED); fix4d4cdcf/pushHEAD42ไฟล์17:51:59/pull42ตรงกัน
 - เสร็จ: P0..P6-T1 งาน local ทั้งหมด; npm test337/337; feature17; browser CRUD desktop/mobile และ approvals dialog smoke; isolated committed source308/308
 - กำลังทำ: บันทึกuseracceptanceของกรณีConfirm/Sheet; กรณีนี้ผ่านตามรายงานผู้ใช้ ไม่ได้ทดสอบfinancialwriteเพิ่มโดยagent
@@ -17,12 +17,12 @@ Updated: 2026-11-30T17:55:00+07:00
 - ไฟล์ใหม่/แก้ในงานนี้ commitแล้ว: LineRichMenu.gs, LineActionService.gs, PageLineTemplates.html, tests/line-rich-menu.test.js; LineService, ApiDraftService, InstallmentService, BudgetService, TransactionService, Index, Code(include whitelistเท่านั้น), PageApiGuide, PageApprovals, PageTransactions; memory docs + business-rules/database-schema
 - Next: ไม่ต้องขอให้ทดสอบISSUE-008/009ซ้ำโดยไม่มีอาการใหม่; P6-T2ยังเหลือacceptanceของA/B/Cทั้งหมด/realconcurrency/redelivery/quota/schemaตามchecklist. ไม่ถือว่าคำยืนยันกรณีนี้แปลว่าproductionreleaseผ่านทั้งหมด
 - Progress: DONE7/8 Tasks =87.5%; local scopeครบ; ไม่ใช่ production readiness100%
-- ทดสอบล่าสุด: ก่อนpush npm test338PASS/0FAIL (feature18 รวมaliasจากOAจริง); pullหลังpush42/42เท่ากัน; pinnedmain deploymentยัง@4เหมือนก่อนpush ไม่มีGitHubpush/productiondeploy
+- ทดสอบล่าสุด: npm test345PASS/0FAIL (exports/push-latest-tests.txt); AppsScriptpull42/42เท่ากัน (exports/push-both-final-verify); GitHubfeaturebranchตรงlocalHEADหลังpush. ไม่มีProductiondeploy
 - Diagnosticล่าสุด: full345PASS/0FAIL; stale draft counterก่อนแก้คืนCONFIRMED62สำหรับinput60 ทำซ้ำFAILได้; หลังแก้CASH60สร้างPENDINGใหม่→confirmเขียนแถวจริง→confirmซ้ำไม่เพิ่มแถว ผ่านtargeted14/14; missing/mismatchedtransactionไม่คืนsuccess
 - Backup ignored: exports/line-staging-main-before(39ไฟล์), line-staging-gateway-before(2ไฟล์), line-staging-main-after(42ไฟล์); ไม่มีcredentialsในtracked docs
 - Fixbackup/verification ignored: exports/confirm-integrity-before/after42ไฟล์; diffก่อนpushมีเฉพาะDatabase.gs,ApiDraftService.gs,TransactionService.gs; หลังpushequal=true ไม่มีmissing/extra/changed. ไม่มีGoogleSheettransactionwriteหรือmigrationโดยagent
-- Git Status หลังจบ: เหลือ dirty/untracked10ไฟล์ของbaselineตามรายการด้านล่างเท่านั้น งาน LINEนี้ไม่มีไฟล์ค้างนอกcommit; exportsเป็นignored QA artifacts
+- Git Status หลังจบpush: tracked/untrackedที่ไม่ignoredไม่มีค้าง; baseline10ไฟล์ด้านล่างcommitรวมแล้วใน7767f86ตามคำขอผู้ใช้. exports/credentials/clasp configยังignored. finalmemorycommitดูgitlogล่าสุด
 
-## Baseline dirty files ก่อนเริ่ม (ไม่ใช่งาน session นี้)
+## Historical baseline dirty files (commitแล้วใน7767f86)
 
 AiService.gs, AiProfiles.gs, CHANGELOG.md, Code.gs, PageIntegrations.html, README.md, docs/integration-api.md, docs/test-plan.md, docs/ExpenseManager_System_Guide_TH.docx, tests/ai-profiles.test.js

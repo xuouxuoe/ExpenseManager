@@ -2,6 +2,8 @@
 
 ## 2026-11-30 — push both destinations
 
+- DONE17:59: commit7767f86และpushGitHubfeaturebranchสำเร็จ(remoteSHAตรงlocal); AppsScriptalreadyuptodateและpull42/42ตรงกัน; workingtreeสะอาดเมื่อจบfinaldocscommit ไม่มีProductiondeploy/mergemain
+
 - ผู้ใช้ระบุAppsScriptและGitHub; รวมงานAI profiles/usage/reset/testbuttonsกับคู่มือWordที่ค้างอยู่เดิมเข้าGit เพื่อให้sourceครบตรงกับruntimeที่ทดสอบ345กรณี
 - READMEปรับสถานะ345tests/useracceptanceและlinkคู่มือLINE/ProjectMemory; .claspignoreคงruntime42ไฟล์ ไม่ส่งdocs/tests/credentialsขึ้นAppsScript
 - ตรวจไฟล์111รายการรวมXMLในWordไม่พบcredentialpatternsที่สแกน; credentials/configส่วนบุคคลและexportsยังignored

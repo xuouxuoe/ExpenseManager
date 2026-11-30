@@ -1,5 +1,9 @@
 # Project context — LINE Rich Menu
 
+## Latest source publishing — 2026-11-30 17:59
+
+ผู้ใช้ระบุpushทั้งAppsScript/GitHub. รวมงานAI/คู่มือที่เคยค้างเข้า7767f86แล้ว pushorigin/feature/line-rich-menu-enhancementและตรวจremoteSHAตรงlocal. AppsScriptalreadyuptodate/pull42ไฟล์เท่ากัน; npmtest345PASS; ไม่มีProductiondeployment/mergemain. baselineuncommittedในบันทึกเก่าเป็นประวัติ ตอนนี้sourceครบในGitแล้วและไม่มีไฟล์ค้างนอกจากignoredcredentials/clasp/exports
+
 ## Latest external verification — 2026-11-30
 
 อัปเดตintegrityfix: commit4d4cdcf/full345PASS อัปโหลดHEAD42ไฟล์17:51:59และpull42/42เท่ากันแล้ว(UserยืนยันTESTปัจจุบัน). IdSequencefloorจากSheet, draftbindingและsavedtransactionverificationก่อนack พร้อมreceiptID/DBtarget. ไม่ได้อ่าน/ซ่อมธุรกรรมเดิมหรือmigrateSheetจริง; ผู้ใช้ต้องส่งข้อความใหม่เพื่อทดสอบหลังfix TC-LINE-REALยังรอผล

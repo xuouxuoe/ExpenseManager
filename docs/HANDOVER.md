@@ -2,7 +2,7 @@
 
 ## Push request — 2026-11-30
 
-ผู้ใช้ระบุให้pushทั้งApps ScriptและGitHub. กำลังรวมbaselineงานAI/คู่มือ10ไฟล์ที่ค้าง (เคยระบุไว้ด้านล่าง) เข้าcommitหลังreviewและtests345PASS เพื่อให้GitHubตรงกับruntime42ไฟล์. ใช้branchfeature/line-rich-menu-enhancement ไม่mergemain/forcepush/Productiondeploy. ข้อความuncommittedbaselineด้านล่างเป็นประวัติ ต้องดูผลpushล่าสุดและgitstatusก่อนรับช่วง
+DONE: ผู้ใช้ระบุทั้งAppsScript/GitHub; commit7767f86รวมbaselineAI/Word10ไฟล์และREADMEล่าสุดแล้ว pushorigin/feature/line-rich-menu-enhancement(remoteSHAตรงlocal). clasp pushตอบalreadyuptodateและisolatedpull42/42เท่ากัน. npmtest345PASS. ไม่มีmergemain/forcepush/Productiondeploy. Gitworkingtreeสะอาดหลังfinaldocscommit+push; ข้อความuncommittedbaseline/ไม่มีGitHubpushด้านล่างเป็นประวัติที่ถูกแทนด้วยผลนี้ ไม่ต้องcommitหรือpushซ้ำโดยไม่มีการเปลี่ยนแปลง. exports/clasp/credentialsยังignored; latestcommitดูgitlog
 
 ## User acceptance — 2026-11-30 17:55 Asia/Bangkok
 

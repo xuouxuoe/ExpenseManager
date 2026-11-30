@@ -2,7 +2,7 @@
 
 ## Pre-push verification — 2026-11-30
 
-ผู้ใช้ขอทั้งAppsScript/GitHub. `npm test`345PASS/0FAIL (exports/push-latest-tests.txt); runtimeไม่มีการเปลี่ยนจากpatchที่userยืนยันแล้ว. README/docsแก้เพื่อสถานะและpushhandover; ไม่ทดสอบซ้ำเพียงเพราะแก้prose. Credentialpatternscan111ไฟล์รวมWordXMLไม่พบรายการตรงpattern (ไม่ใช่การรับรองsecurityauditทั้งหมด). เตรียมcommitbaselineAI/คู่มือที่ค้างเพื่อให้GitHubreproduceชุด345testsและruntime42ไฟล์ครบ
+ผู้ใช้ขอทั้งAppsScript/GitHub. `npm test`345PASS/0FAIL (exports/push-latest-tests.txt); runtimeไม่มีการเปลี่ยนจากpatchที่userยืนยันแล้ว. README/docsแก้เพื่อสถานะและpushhandover; ไม่ทดสอบซ้ำเพียงเพราะแก้prose. Credentialpatternscan111ไฟล์รวมWordXMLไม่พบรายการตรงpattern (ไม่ใช่การรับรองsecurityauditทั้งหมด). baselineAI/คู่มือcommitแล้วใน7767f86; GitHubremotefeaturebranchSHAตรงlocal. clasp pushalreadyuptodateและisolatedpull42/42equal=true ไม่มีchanged/missing/extra (exports/push-both-final-verify). PASS sourceverification; ไม่แทนnativeacceptanceส่วนที่เหลือ
 
 ## User-reported acceptance — 2026-11-30 17:55
 
