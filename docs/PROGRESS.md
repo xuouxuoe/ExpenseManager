@@ -5,6 +5,7 @@ Updated: 2026-11-30T18:02:00+07:00
 - Current Phase: 6
 - Current Task: P6-T2 (external acceptance)
 - Task Status: TESTING
+- แม่แบบรอชำระ (ONE_TIME) ใน LINE จริง: ผู้ใช้แจ้งใช้งานได้ 2026-11-30 (USER_REPORTED); แม่แบบแผนผ่อนยังไม่มีรายงาน
 - ISSUE-010 CLOSED 2026-11-30: ผู้ใช้ปิดบัญชีรหัส 9 ที่ชื่อซ้ำ แล้ว `บัญชี: KTC Visa` ใช้ได้ (USER_REPORTED)
 - Push 3fcd6b5 2026-11-30: DONE GitHub + Apps Script HEAD (42/42); ISSUE-010 รอบ 2 รอผู้ใช้ยืนยัน
 - ISSUE-010 รอบ 2 (ชื่อแสดงซ้ำ) 2026-11-30: RESOLVED local 353/353; commit ในเครื่อง รอ push/ผู้ใช้ยืนยัน
