@@ -1,5 +1,9 @@
 # Handover
 
+## Push 0aeeed3 — 2026-11-30
+
+DONE: ผู้ใช้สั่ง push ทั้งสอง. backup remote ก่อน push ต่างเฉพาะ LineActionService/LineRichMenu/PageLineTemplates ตาม commit. git push origin main 9f9936b→0aeeed3 (รวม a35c124) remote SHA ตรง local (push ใช้เวลานานกว่าปกติแต่สำเร็จ). clasp push HEAD แล้ว pull แยกเทียบ 42/42 ตรง. ไม่แตะ deployment; ไม่ได้ตรวจ DB_TARGET ซ้ำ; รอผู้ใช้ทดสอบ แม่แบบแผนผ่อน/รอชำระ และฟอร์ม รอชำระ ใน LINE จริง
+
 ## One-time pending payments — 2026-11-30
 
 ผู้ใช้อนุมัติ: LineRichMenu.gs เพิ่ม ONE_TIME_FORM_HEAD/oneTimeForm_ + dueDate (สิ้นเดือนนี้/สิ้นเดือนหน้า/เดือนหน้า/ISO), ปุ่มในเมนู B และคำสั่ง `รอชำระ`; QuickTemplates รับ ONE_TIME; LineActionService.validate รับ ONE_TIME count 1 + สรุปร่างแยก; PageLineTemplates มีประเภทใหม่. 350/350 PASS. commit รวมกับ plan templates แล้ว แต่ยังไม่ git push/clasp push (รวม a35c124)
