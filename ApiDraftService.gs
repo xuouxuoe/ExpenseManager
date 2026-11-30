@@ -338,6 +338,7 @@ var ApiDrafts = (function () {
 
   function toPublic(row, extra) {
     var tx = JSON.parse(row.draft_json);
+    if (tx.kind === 'LINE_ACTION') return LineActions.toPublic(row, tx);
     if (isPlan(tx)) {
       var pv = planView(tx);
       return { draft_id: row.draft_id, draft_status: row.draft_status, expires_at: row.expires_at, transaction_id: '',
@@ -420,7 +421,8 @@ var ApiDrafts = (function () {
   /** draft.create: คืนร่าง + confirm_token (token คำนวณใหม่ได้เมื่อ retry ด้วย request_id เดิม) */
   function create(params, call) {
     var client = call.client;
-    var tx = isPlan(params) ? validatePlan(toPlanInput(params, client)) : validateInput(toTransactionInput(params, client));
+    var tx = params && params.kind === 'LINE_ACTION' ? LineActions.validate(params, call) :
+      (isPlan(params) ? validatePlan(toPlanInput(params, client)) : validateInput(toTransactionInput(params, client)));
     var payload = { client_id: client.client_id, channel_user_id: call.channelUserId || '', tx: tx };
     var result = Operation.run({ operationType: 'API_DRAFT_CREATE', idempotencyKey: call.requestId, payload: payload, actor: call.actor }, function (ctx) {
       var id = ctx.id(SHEET, 'draft');
@@ -443,7 +445,7 @@ var ApiDrafts = (function () {
       return { draft_id: id };
     }).result;
     var found = findDraft(result.draft_id);
-    var out = toPublic(found.row, { duplicates: isPlan(tx) ? [] : duplicatesOf(tx) });
+    var out = toPublic(found.row, { duplicates: isPlan(tx) || tx.kind === 'LINE_ACTION' ? [] : duplicatesOf(tx) });
     if (found.row.draft_status === 'PENDING') out.confirm_token = tokenFor(found.row.draft_id, client.client_id, false);
     return out;
   }
@@ -454,9 +456,12 @@ var ApiDrafts = (function () {
   }
 
   function confirmFound(found, call) {
+    var data = JSON.parse(found.row.draft_json);
+    if (data.kind === 'LINE_ACTION') LineActions.assertScope(data, call);
     if (found.row.draft_status === 'CONFIRMED') return toPublic(found.row);
     assertPending(found, call);
     var tx = JSON.parse(found.row.draft_json);
+    if (tx.kind === 'LINE_ACTION') return confirmLine(found, call);
     if (isPlan(tx)) return confirmPlan(found, tx, call);
     try {
       validateInput(tx); // Master อาจถูกปิดหลังสร้างร่าง
@@ -473,6 +478,22 @@ var ApiDrafts = (function () {
       var saved = Transactions.insertWithin(ctx, Object.assign({}, tx, { allow_duplicate: true }), { source: 'AI' });
       setStatus(current, 'CONFIRMED', ctx, { transaction_id: saved.transaction_id });
       return { draft_id: draftId, transaction_id: saved.transaction_id };
+    });
+    return toPublic(findDraft(draftId).row);
+  }
+
+  /** ร่าง LINE ใหม่ใช้ lock เดียวสำหรับ recheck/status/financial writes รวมทั้ง recovery */
+  function confirmLine(found, call) {
+    var draftId = found.row.draft_id;
+    Operation.run({ operationType: 'API_LINE_CONFIRM', idempotencyKey: 'line-confirm-' + draftId,
+      payload: { draft_id: draftId }, actor: { actorId: found.row.actor_id } }, function (ctx) {
+      var current = findDraft(draftId);
+      if (current.row.draft_status === 'CONFIRMED') return { draft_id: draftId };
+      if (current.row.draft_status !== 'PENDING' || isExpired(current.row)) throw Util.AppError('DRAFT_NOT_PENDING', 'ร่างถูกยกเลิกหรือหมดอายุแล้ว');
+      var data = LineActions.validate(JSON.parse(current.row.draft_json), call);
+      var saved = LineActions.insertWithin(ctx, data);
+      setStatus(current, 'CONFIRMED', ctx, { transaction_id: saved.transaction_id || '' });
+      return { draft_id: draftId };
     });
     return toPublic(findDraft(draftId).row);
   }
@@ -503,11 +524,18 @@ var ApiDrafts = (function () {
   }
 
   function cancelFound(found, call) {
+    var stored = JSON.parse(found.row.draft_json);
+    if (stored.kind === 'LINE_ACTION') LineActions.assertScope(stored, call);
     if (found.row.draft_status === 'CANCELLED') return toPublic(found.row);
     assertPending(found, call);
     var draftId = found.row.draft_id;
     Operation.run({ operationType: 'API_DRAFT_CANCEL', idempotencyKey: 'api-draft-cancel-' + draftId, payload: { draft_id: draftId }, actor: call.actor }, function (ctx) {
       var current = findDraft(draftId);
+      var data = JSON.parse(current.row.draft_json);
+      if (data.kind === 'LINE_ACTION') LineActions.assertScope(data, call);
+      if (data.kind === 'LINE_ACTION' && Database.readAll('OperationJournal').rows.some(function (op) {
+        return op.idempotency_key === 'line-confirm-' + draftId && op.actor_id === current.row.actor_id;
+      })) throw Util.AppError('DRAFT_RECOVERY_REQUIRED', 'ร่างนี้เริ่มยืนยันแล้ว กรุณากดยืนยันซ้ำเพื่อกู้คืน หรือติดต่อผู้ดูแล');
       if (current.row.draft_status === 'PENDING') setStatus(current, 'CANCELLED', ctx);
       else if (current.row.draft_status !== 'CANCELLED') throw Util.AppError('DRAFT_NOT_PENDING', 'ร่างรายการนี้' + (STATUS_LABEL[current.row.draft_status] || 'ไม่อยู่ในสถานะรอยืนยัน'));
       return { draft_id: draftId };
@@ -533,8 +561,8 @@ var ApiDrafts = (function () {
     var status = row.draft_status === 'PENDING' && isExpired(row) ? 'EXPIRED' : row.draft_status;
     var tx = JSON.parse(row.draft_json);
     var pub = toPublic(Object.assign({}, row, { draft_status: status }),
-      { duplicates: withDuplicates && status === 'PENDING' && !isPlan(tx) ? duplicatesOf(tx) : [] });
-    pub.kind = isPlan(tx) ? 'PLAN' : 'TRANSACTION';
+      { duplicates: withDuplicates && status === 'PENDING' && !isPlan(tx) && tx.kind !== 'LINE_ACTION' ? duplicatesOf(tx) : [] });
+    pub.kind = tx.kind === 'LINE_ACTION' ? (tx.action === 'PLAN' ? 'PLAN' : tx.action === 'BUDGET' ? 'BUDGET' : 'TRANSACTION') : isPlan(tx) ? 'PLAN' : 'TRANSACTION';
     pub.client_name = clientNames[row.client_id] || ('#' + row.client_id);
     pub.channel = channelLabel(row.channel_user_id);
     pub.error_code = row.error_code || '';

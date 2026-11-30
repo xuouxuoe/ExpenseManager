@@ -63,7 +63,7 @@ var Budgets = (function () {
     var out = Object.create(null);
     transactions.forEach(function (t) {
       if (!set[t.category_id]) return;
-      if (t.budget_id) return; // ใช้จากงบทริปแล้ว ไม่นับซ้ำในงบรายเดือน
+      if (t.budget_id && t.budget_id !== budget.budget_id) return; // explicit budget links count only in that budget
       if (budget.owner_id && t.owner_id !== budget.owner_id) return;
       if (Number(t.transaction_date.slice(0, 7).replace('-', '')) !== budget.budget_month) return;
       var expense = Ledger.effectsOf(t, types).expenseSatang;
@@ -529,7 +529,29 @@ var Budgets = (function () {
     });
   }
 
-  return { list: list, save: save, setActive: setActive, copyMonth: copyMonth, weeksOf: weeksOf, status: status,
+  function previewCreate(input, kind) {
+    var masters = Projection.loadMasters();
+    return kind === 'EVENT' ? validateEvent(input, masters) : validate(input, masters);
+  }
+
+  /** New LINE drafts use the caller's existing lock/journal, never nest Operation.run. */
+  function createWithin(ctx, input, kind) {
+    var masters = Projection.loadMasters(), clean = previewCreate(input, kind);
+    if (kind === 'MONTHLY') {
+      var created = newBudget(ctx, clean, masters);
+      Database.appendRowsIfAbsent(SHEET, [created.row]);
+      Database.appendRowsIfAbsent(LINKS, created.links);
+      return { budget_id: created.row.budget_id };
+    }
+    var id = ctx.id(SHEET, 'event-budget'), rows = Database.readAll(SHEET).rows;
+    if (rows.some(function (b) { return b.budget_id === id; })) return { budget_id: id };
+    if (rows.some(function (b) { return !isMonthly(b) && b.is_active && String(b.budget_name).trim().toLowerCase() === clean.budget_name.toLowerCase(); })) throw fail('budget_name', 'มีงบทริปชื่อนี้อยู่แล้ว');
+    var row = Projection.apply(SHEET, Object.assign({ budget_id: id, weekly_amount: 0, is_active: true, budget_kind: 'EVENT', created_at: ctx.now, updated_at: ctx.now }, clean), masters);
+    Database.appendRowsIfAbsent(SHEET, [row]);
+    return { budget_id: id };
+  }
+
+  return { list: list, save: save, createWithin: createWithin, previewCreate: previewCreate, setActive: setActive, copyMonth: copyMonth, weeksOf: weeksOf, status: status,
     saveEvent: saveEvent, listEvents: listEvents, eventStatus: eventStatus, eventOptions: eventOptions,
     reserveEvent: reserveEvent, accountHolds: accountHolds };
 

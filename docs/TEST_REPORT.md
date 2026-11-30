@@ -5,4 +5,36 @@
 | TC-BASE-001 | REQ-X-003 | npm test; เดิมทั้งหมดผ่าน | 320 tests, 320 pass, 0 fail | PASS; exports/rich-menu-baseline-tests.txt (local ignored) |
 | TC-LINE-REAL | REQ-A-003,REQ-X-002 | LINE iOS/Android keyboard + real Apps Script/Sheets | ยังไม่ได้รัน | NOT_RUN; ISSUE-001 |
 
+## Phase 1–5 local results (2026-11-30)
+
+คำสั่ง `npm test`: 337 tests PASS, 0 FAIL (baseline320 + feature17). หลักฐาน local ignored: exports/rich-menu-all-tests.txt. Test cases อยู่ใน tests/line-rich-menu.test.js; สร้างข้อมูลจำลองใหม่ทุก case ไม่ใช่ข้อมูลผู้ใช้จริง
+
+| TC | Requirement | วิธี / Expected result | Actual result | Status |
+|---|---|---|---|---|
+| TC-A01 | REQ-A-001,002 | CRUD/order/optional amount/active/delete ต้องเปลี่ยน Settings เท่านั้น | ถูก scope และไม่มี draft/finance/AI | PASS |
+| TC-A02 | REQ-A-003,004 | page6 + next, postback prefill≤300 + fallback, stale reject | ปุ่ม/ข้อความตรง ไม่มี draft/AI | PASS |
+| TC-A03 | REQ-A-002,REQ-X-002 | foreign account/type/category/amount/order/actor | ปฏิเสธทั้งหมด; รายรับถูกต้องผ่าน | PASS |
+| TC-A04 | REQ-A-004 | ผู้ใช้ส่งข้อความแม่แบบเอง → parse → draft → confirm | เรียก parser stub ครั้งเดียวเมื่อส่ง, ยืนยันจึงมี1transaction | PASS |
+| TC-B01 | REQ-B-001,003,004 | 100/3, Dec31 → Jan31 → Feb28; confirmซ้ำ | 33.33/33.33/33.34, 1plan/3UNPAID, ไม่มี transactionซื้อ | PASS |
+| TC-B02 | REQ-B-002,REQ-X-001 | missing/invalid fields/number/date/duplicate label/foreign | rejectก่อนAI ไม่มี draft/plan | PASS |
+| TC-B03 | REQ-B-004,REQ-X-002 | cancel/expired/foreign postback/redelivery/masterclosed | ไม่มีแผน; duplicate eventข้าม | PASS |
+| TC-C01 | REQ-C-001,002 | trip/monthly create confirm/cancel/confirmซ้ำ | ก่อนconfirmไม่มีbudget, หลังconfirmอย่างละ1; cancelไม่สร้าง | PASS |
+| TC-C02 | REQ-C-004,005 | user-bound context;65/งบ50; confirmซ้ำ; reversal | previewเหลือ50, warning15, หลังconfirmเหลือ-15/1tx, reverseกลับ50 | PASS |
+| TC-C03 | REQ-C-003,004 | foreign hidden/name-token tamper/inactive beforeconfirm | ไม่เผยPRIVATE, reject; ไม่มีtransaction | PASS |
+| TC-C04 | REQ-C-004,005 | monthly ID/date/category link | spent65/remaining35 ครั้งเดียว; dateผิดreject | PASS |
+| TC-C05 | REQ-C-002,004 | expired context/type/amount/name/dates invalid | ไม่มีร่างหรือAI | PASS |
+| TC-C06 | REQ-C-003,005 | active monthlyหลายเดือน/pagination/card/duplicate | แสดงครบ, nextpage, CREDIT_PURCHASE1tx, warningและcancelไม่เพิ่มtx | PASS |
+| TC-X01 | REQ-X-001,003 | menus/reads/unknown postback/ข้อความยืนยันยกเลิก | ไม่มีAI/usage; readsเดิมตอบได้; ไม่มีuserIdในlogs | PASS |
+| TC-X02 | REQ-X-002 | inject lost replyหลังเขียน Plans/Schedules/Budgets/Transactions/ApiDrafts | retryใช้IDเดิมครบ ไม่ซ้ำ; cancelไม่ทิ้งpartialwrites | PASS |
+| TC-X03 | REQ-X-002,003 | web+chat confirmซ้ำ; ปิดmasterแล้วอ่านร่าง | 1plan, approvalsยังอ่านได้ | PASS |
+| TC-X04 | REQ-X-002 | Google actorอื่นในallowlistconfirm/cancelLINEdraft | ถูกปฏิเสธทั้งคู่; ownercancelได้ | PASS |
+| TC-UI-001 | REQ-A-002,REQ-X-004 | local Chrome1280×1000/390×844, actual fake backend CRUD | create/edit/disable/deleteสำเร็จ; noJSerror/nohorizontaloverflow; ตรวจภาพจริงแล้ว | PASS |
+| TC-UI-002 | REQ-X-003 | browser approvals confirm dialog (stub draft endpoints) | dialogเปิดและกดยืนยันส่งคำขอได้ ไม่มีhelpererror | PASS |
+
+Browser evidence: exports/rich-menu-ui-qa.cjs, rich-menu-desktop.png, rich-menu-mobile.png; ไฟล์ ignored ไม่รวมใน release. TC-UI-002 ทดสอบ interaction เท่านั้น backend จริงจำลองใน Node ตรวจด้วย TC-X03/X04; ไม่ใช่หลักฐาน real LINE/Google
+
+Regression ครอบคลุมชุดเดิม320กรณี รวม ChatCommands, LINE/Telegram, AI profiles/quota, draft/token, budgets, payment plans/RECURRING, accounts, dashboard/reports, schema, performance, reliability และ HTML syntax/includes. รอบกลางเคย FAIL2กรณี แก้โดยคง legacy monthly API contract และเติม error guide (ISSUE-003); ไม่ลด assertion เดิม
+
+Real Google lock/concurrent executions, LINE native keyboard/rendering/old-client fallback, real redelivery และ production delivery: NOT_RUN. Node fault injections ใช้ single-process fake ไม่ใช่ Google atomic transaction guarantee. ไม่มี production configuration, credentials, Sheet หรือ deployment ถูกเปลี่ยน
+
 สภาพแวดล้อม: Node tests/gas-shim.js, fake Spreadsheet/Cache/UrlFetch. ไม่ใช้ฐานข้อมูลหรือ provider จริง. Race condition บน Google/real LINE layout ต้องตรวจเพิ่มใน staging; ไม่ถือว่าผ่านจาก mock

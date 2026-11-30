@@ -220,7 +220,11 @@ var PaymentPlanner = (function () {
       idempotencyKey: request.idempotencyKey,
       actor: request.actor,
       payload: input
-    }, function (ctx) {
+    }, function (ctx) { return createWithin(ctx, input, request); }).result;
+  }
+
+  /** เรียกภายใน Operation เดิมเท่านั้น เพื่อให้ LINE confirm/cancel ใช้ lock เดียว */
+  function createWithin(ctx, input, request) {
       var masters = Projection.loadMasters();
       var draft = ctx.recoveryData;
       if (!draft) {
@@ -270,7 +274,6 @@ var PaymentPlanner = (function () {
         throw Util.AppError('INTERNAL_ERROR', 'ตรวจสอบรายการซื้อที่เชื่อมแผนไม่สำเร็จ กรุณาลองใหม่');
       }
       return { plan_id: plan.plan_id };
-    }).result;
   }
 
   function list(actor) {
@@ -368,6 +371,6 @@ var PaymentPlanner = (function () {
     });
   }
 
-  return { preview: preview, create: create, list: list, extension: extension, purchaseCandidates: purchaseCandidates,
+  return { preview: preview, create: create, createWithin: createWithin, list: list, extension: extension, purchaseCandidates: purchaseCandidates,
     hasFirstInstallmentFee: hasFirstInstallmentFee, setFavorite: setFavorite };
 })();

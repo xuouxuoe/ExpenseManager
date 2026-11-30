@@ -31,7 +31,7 @@ var LineWebhook = (function () {
 
   // คำสั่ง วิธีใช้ และข้อความผิดพลาด: ChatCommands.gs (ใช้ร่วมกับ Telegram)
   function helpText() {
-    return text(ChatCommands.helpText());
+    return text(ChatCommands.helpText() + '\nเมนู LINE: รายการประจำ · เพิ่มรายการผ่อน · งบ/ทริป');
   }
 
   function postbackData(action, draft) {
@@ -128,6 +128,11 @@ var LineWebhook = (function () {
 
   function onText(message, call, replyToken) {
     var body = String(message || '').trim();
+    var rich = LineRichMenu.onText(body, call);
+    if (rich) {
+      reply(replyToken, rich.draft ? [draftMessage(rich.draft)] : rich.messages);
+      return rich.result;
+    }
     if (ChatCommands.isHelp(body)) {
       reply(replyToken, [helpText()]);
       return 'help';
@@ -183,6 +188,11 @@ var LineWebhook = (function () {
 
   function onPostback(data, call, replyToken) {
     var p = parsePostback(data);
+    if (p.rm === '1') {
+      var rich = LineRichMenu.onPostback(p, call);
+      if (rich) reply(replyToken, rich.messages);
+      return rich ? rich.result : 'ignored';
+    }
     if (p.em !== '1' || (p.a !== 'c' && p.a !== 'x')) return 'ignored';
     var params = { draft_id: p.d, confirm_token: p.t };
     if (p.a === 'c') {

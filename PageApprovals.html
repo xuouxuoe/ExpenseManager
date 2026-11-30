@@ -48,7 +48,7 @@
       var s = STATUS[d.draft_status] || [d.draft_status, 'bg-slate-200 text-slate-700'];
       return el('div', { class: 'flex flex-wrap items-center gap-2 text-xs text-slate-500' },
         pill(d.channel, CHANNEL[d.channel] || CHANNEL.API),
-        pill(d.kind === 'PLAN' ? 'แผนชำระ' : 'รายการ', 'bg-slate-100 text-slate-700'),
+        pill(d.kind === 'PLAN' ? 'แผนชำระ' : d.kind === 'BUDGET' ? 'งบ/ทริป' : 'รายการ', 'bg-slate-100 text-slate-700'),
         d.draft_status === 'PENDING' ? null : pill(s[0], s[1]),
         el('span', { text: d.client_name + ' · ร่าง #' + d.draft_id + ' · ' + when(d.created_at) }));
     }
@@ -57,7 +57,7 @@
       var message = approve
         ? 'บันทึกร่าง #' + d.draft_id + ' เป็นรายการจริง?' + (d.possible_duplicates && d.possible_duplicates.length ? ' (พบรายการที่อาจซ้ำ ' + d.possible_duplicates.length + ' รายการ)' : '')
         : 'ยกเลิกร่าง #' + d.draft_id + '? จะไม่มีการบันทึก';
-      App.confirmAction(message, approve ? 'ยืนยันบันทึก' : 'ยกเลิกร่าง').then(function (ok) {
+      App.confirm(message, approve ? 'ยืนยันบันทึก' : 'ยกเลิกร่าง').then(function (ok) {
         if (!ok) return;
         buttons.forEach(function (b) { b.disabled = true; });
         App.setBusy(approve ? buttons[1] : buttons[0], true, approve ? 'กำลังบันทึก…' : 'กำลังยกเลิก…');

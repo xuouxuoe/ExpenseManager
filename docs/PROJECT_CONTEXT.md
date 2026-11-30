@@ -10,6 +10,33 @@ Runtime: root `.gs` / `.html`, Google Apps Script V8, Sheets, Vanilla JavaScript
 
 ## Architecture และ data flow
 
+### LINE enhancement ที่เพิ่มใน working tree
+
+`LineRichMenu.gs`: LineAccess ตรวจ integration/channel/default owner และ master, QuickTemplates จัดการ config, LineRichMenu router/Flex/pagination/structured parser. `LineActionService.gs`: LineActions validate/summary/insertWithin และ api_* ของแม่แบบ. `PageLineTemplates.html` เป็นหน้าเว็บใหม่; Index nav + Code include whitelist. Code API งาน AI เดิมที่ dirty ก่อนงานนี้ไม่ใช่ส่วนของ feature นี้
+
+```mermaid
+flowchart TD
+  L[LINE Message / Postback] --> W[LineWebhook: key + allowlist + dedupe]
+  W --> R[LineRichMenu ก่อน ChatCommands / AI]
+  R -->|เปิดเมนู/เลือก| M[Flex + keyboard prefill + copy fallback]
+  M -->|ผู้ใช้แก้แล้วส่งเอง| L
+  R -->|แบบฟอร์ม B/C| V[LineActions + validation เดิม]
+  R -->|ไม่ใช่คำสั่งใหม่| O[ChatCommands เดิม]
+  V --> D[ApiDrafts PENDING TTL24h]
+  O -->|คำสั่งอ่าน| Q[ApiReads / ข้อความตอบกลับ]
+  O -->|ภาษาธรรมชาติ| AI[AiParser เดิม]
+  AI --> D
+  D -->|ยืนยัน + token| C[recheck + Operation lock / journal]
+  C --> P[PaymentPlanner / Budgets / Transactions]
+  D -->|ยกเลิก| X[CANCELLED ไม่มี financial write]
+```
+
+เลือก Quick Template ไม่ไปถึง D หรือ AI. เลือกงบสร้างเพียง Cache context TTL6h ผูก client/channel/ID; เมื่อส่งแบบฟอร์ม Backend ใช้ binding ไม่ใช้ชื่อหรือ ID จาก client ลอย ๆ และตรวจ owner/status ซ้ำตอน confirm. เมนูงบแสดง MONTHLY ทุกเดือนที่ active ของ owner และ EVENT ที่ active; งบ owner ว่างไม่รวมเพื่อไม่เปิดข้อมูล shared โดยปริยาย
+
+Settings key `line.quick.<client_id>.<sha256(channel_user_id) 32 chars>`; value `{next_id,items:[{template_id,item_name,transaction_type,account_id,category_id,amount,sort_order,is_active}]}`. จำนวนสูงสุด150, JSON40000ตัวอักษร; ID แม่แบบเป็น local config ID ภายใน namespace ไม่ใช่ PK ของตารางธุรกิจ. ไม่ใส่ userId/key/token ใน log
+
+ApiDrafts.draft_json ชนิดใหม่ `{kind:"LINE_ACTION",action:"PLAN|BUDGET|SPEND",client_id,channel_user_id,budget_kind,input}` ใช้ headers เดิม. `ApiDrafts.confirmLine` ใช้ Operation เดียวสำหรับ revalidation, business write, CONFIRMED; PaymentPlanner.createWithin/Budgets.createWithin รับ ctx จาก lock เดิม. source ของรายจ่าย structured = QUICK_ENTRY; natural AI เดิม = AI
+
 Web browser → google.script.run → `Code.gs:handleApi_` → Auth → service → Operation.run/LockService → Database → Sheets. API ภายนอก: gateway → `doPost` → `IntegrationApi`/`LineWebhook`/Telegram. GitHub เป็น source of truth สำหรับ source; working tree ยังมีงานไม่ commit ต้องตรวจ diff ก่อนทุกครั้ง
 
 LINE: webhook URL key → `IntegrationService.gs:ApiClients.authenticate` → WRITE guard/actor allowlist → `LineService.gs:handleEvent` → LINE channel allowlist + personal chat + event dedupe → message/postback แยกกัน → command router → AI เฉพาะภาษาธรรมชาติ → draft → Flex preview → confirm/cancel postback

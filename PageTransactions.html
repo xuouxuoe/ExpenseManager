@@ -134,7 +134,7 @@
         <p id="tf-budget-hint" class="mt-1 whitespace-pre-line rounded-lg bg-indigo-50 px-2 py-1 text-xs text-indigo-800 empty:hidden" aria-live="polite"></p>
       </div>
       <div data-side="budget" hidden>
-        <label for="tf-budget_id" class="field-label">ใช้จากงบทริป/โครงการ</label>
+        <label for="tf-budget_id" class="field-label">ใช้จากงบ/ทริป</label>
         <select id="tf-budget_id" name="budget_id" class="field-input" aria-describedby="tf-budget_id-error tf-event-hint"></select>
         <p class="field-error hidden" id="tf-budget_id-error"></p>
         <p id="tf-event-hint" class="mt-1 rounded-lg bg-indigo-50 px-2 py-1 text-xs text-indigo-800 empty:hidden" aria-live="polite"></p>
@@ -347,9 +347,9 @@
       var owner = document.getElementById('tf-owner_id').value;
       var keep = current !== undefined ? current : select.value;
       var events = (state.events || []).filter(function (b) { return !b.owner_id || b.owner_id === owner || b.budget_id === keep; });
-      var opts = [['', 'ไม่ใช้งบทริป']].concat(events.map(function (b) { return [b.budget_id, eventLabel(b)]; }));
+      var opts = [['', 'ไม่ระบุงบโดยตรง']].concat(events.map(function (b) { return [b.budget_id, eventLabel(b)]; }));
       if (keep && !events.some(function (b) { return b.budget_id === keep; })) {
-        opts.push([keep, (state.editing && state.editing.budget_name ? state.editing.budget_name : 'งบเดิม') + ' (ปิดแล้ว)']);
+        opts.push([keep, (state.editing && state.editing.budget_name ? state.editing.budget_name : 'งบเดิม') + ' (คงงบเดิมที่ไม่อยู่ในรายการเลือก)']);
       }
       var allowed = BUDGET_TYPES.indexOf(type) >= 0;
       box.hidden = !allowed || opts.length < 2;

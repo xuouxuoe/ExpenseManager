@@ -1,5 +1,13 @@
 # Business Rules — Expense Manager V2
 
+## LINE structured actions (local implementation 2026-11-30)
+
+Quick Templates เป็น configuration ใน Settings แยก client/channel ไม่ใช่ RECURRING. การเลือกเป็น postback เติมข้อความ ไม่มี draft/AI/ธุรกรรม; ส่งภาษาธรรมชาติเองจึงเข้า AI/draft เดิม. แบบฟอร์มผ่อน/งบ/ใช้เงินใช้ rule based + LINE_ACTION ใน ApiDrafts และยืนยันภายใต้ Operation เดียวกับ financial write
+
+เมื่อ LINE เลือกงบ MONTHLY โดยตรง ให้ Transactions.budget_id ชี้งบนั้น วันที่และหมวดต้องตรงงบ และ owner ต้องตรง default_owner_id. รายการที่มี explicit budget ID นับเฉพาะงบที่เลือก; รายการเดิมที่ budget_id ว่างยังคำนวณตามหมวด/เดือนเหมือนเดิม. API ธุรกรรมทั่วไปยังไม่รับ MONTHLY ID ใหม่. EVENT ไม่รวมซ้ำใน MONTHLY. ไม่เพิ่ม/ย้าย header และไม่ migrate ข้อมูลเดิม
+
+รายละเอียดสิทธิ์/บริบท/recovery ดู docs/DECISIONS.md ADR-004..005; ข้อจำกัด release ดู docs/PROGRESS.md
+
 ## บัญชีหลักและบัญชีย่อยสำหรับรายงาน
 
 - บัญชีย่อยผูกกับบัญชีหลักหนึ่งบัญชี ไม่มี ledger หรือยอดเงินจริงซ้ำอีกชุด รายการระบุบัญชีย่อยแยกฝั่งต้นทางและปลายทางได้ และต้องอยู่ภายใต้บัญชีหลักที่เลือก

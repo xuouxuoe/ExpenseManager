@@ -1,0 +1,88 @@
+<section aria-labelledby="qt-title">
+  <h1 id="qt-title" class="text-xl font-semibold">แม่แบบ LINE</h1>
+  <p class="mt-2 text-sm text-slate-600">รายการที่ใช้ประจำเป็นข้อความช่วยกรอก กดเลือกแล้วแก้ไขและส่งเอง จากนั้นตรวจร่างก่อนยืนยัน ไม่ใช่รายการประจำตามเวลา</p>
+  <div class="mt-4 grid gap-3 sm:grid-cols-2">
+    <label class="field-label">การเชื่อมต่อ<select id="qt-client" class="field-input" aria-label="การเชื่อมต่อ"></select></label>
+    <label class="field-label">ผู้ใช้ LINE ที่อนุญาต<select id="qt-channel" class="field-input" aria-label="ผู้ใช้ LINE"></select></label>
+  </div>
+  <p id="qt-message" class="mt-3 text-sm" role="status"></p>
+  <div id="qt-list" class="mt-4 space-y-2"></div>
+  <form id="qt-form" class="mt-5 rounded-2xl border bg-white p-4 grid gap-3 sm:grid-cols-2">
+    <h2 id="qt-form-title" class="font-semibold sm:col-span-2">เพิ่มแม่แบบ</h2>
+    <input id="qt-id" type="hidden">
+    <label class="field-label">ชื่อรายการ<input id="qt-name" class="field-input" required maxlength="80"></label>
+    <label class="field-label">ประเภท<select id="qt-type" class="field-input"><option value="EXPENSE">รายจ่าย</option><option value="INCOME">รายรับ</option></select></label>
+    <label class="field-label">บัญชีเริ่มต้น<select id="qt-account" class="field-input" required></select></label>
+    <label class="field-label">หมวดหมู่เริ่มต้น<select id="qt-category" class="field-input" required></select></label>
+    <label class="field-label">ยอดเงิน (เว้นว่างได้)<input id="qt-amount" class="field-input" type="number" min="0.01" step="0.01"></label>
+    <label class="field-label">ลำดับแสดงผล<input id="qt-order" class="field-input" type="number" min="-999999" max="999999" step="1" value="0" required></label>
+    <label><input id="qt-active" type="checkbox" checked> เปิดใช้งาน</label>
+    <div class="flex gap-2 sm:col-span-2"><button id="qt-save" type="submit" class="btn btn-primary">บันทึกแม่แบบ</button><button id="qt-new" type="button" class="btn btn-secondary">ล้างเพื่อเพิ่มใหม่</button></div>
+  </form>
+</section>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById('qt-' + id); }, el = App.el;
+  var contexts = [], data = { items: [], accounts: [], categories: [] }, generation = 0, busy = false;
+  var submitter = App.createSubmitter();
+  function message(t) { $('message').textContent = t; }
+  function options(node, rows, id, name) {
+    node.replaceChildren(el('option', { value: '', text: 'กรุณาเลือก' }));
+    rows.forEach(function (r) { node.appendChild(el('option', { value: r[id], text: r[name] })); });
+  }
+  function categories(value) { options($('category'), data.categories.filter(function (c) { return c.category_type === $('type').value; }), 'category_id', 'category_name'); if (value) $('category').value = value; }
+  function reset() { $('form').reset(); $('id').value = ''; $('form-title').textContent = 'เพิ่มแม่แบบ'; categories(); }
+  function edit(item) {
+    $('id').value = item.template_id; $('name').value = item.item_name; $('type').value = item.transaction_type; $('account').value = item.account_id;
+    categories(item.category_id); $('amount').value = item.amount; $('order').value = item.sort_order; $('active').checked = item.is_active; $('form-title').textContent = 'แก้ไขแม่แบบ #' + item.template_id; $('name').focus();
+  }
+  function lock(value) { busy = value; ['save', 'new', 'client', 'channel'].forEach(function (id) { $(id).disabled = value; }); $('list').querySelectorAll('button').forEach(function (b) { b.disabled = value; }); }
+  function render() {
+    $('list').replaceChildren();
+    data.items.forEach(function (item) {
+      var editBtn = el('button', { type: 'button', class: 'btn btn-secondary', text: 'แก้ไข' }); editBtn.addEventListener('click', function () { edit(item); });
+      var del = el('button', { type: 'button', class: 'btn btn-danger', text: 'ลบ' });
+      del.addEventListener('click', function () {
+        if (busy) return;
+        var client = $('client').value, channel = $('channel').value;
+        App.confirm('ลบแม่แบบ ' + item.item_name + '?', 'ลบแม่แบบ').then(function (ok) {
+          if (!ok || busy) return; lock(true);
+          return App.call('api_deleteLineTemplate', client, channel, item.template_id, App.newKey()).then(function () { reset(); return load(); });
+        }).catch(function (e) { message(e.message); }).finally(function () { lock(false); });
+      });
+      $('list').appendChild(el('div', { class: 'rounded-xl border bg-white p-3 flex flex-wrap items-center justify-between gap-2' },
+        el('span', { text: item.item_name + ' · ' + (item.amount === '' ? 'ระบุยอดตอนส่ง' : item.amount + ' บาท') + ' · ลำดับ ' + item.sort_order + ' · ' + (item.is_active ? 'เปิด' : 'ปิด') }), el('div', { class: 'flex gap-2' }, editBtn, del)));
+    });
+  }
+  function load() {
+    var version = ++generation, client = $('client').value, channel = $('channel').value;
+    data = { items: [], accounts: [], categories: [] }; render(); reset(); $('save').disabled = true;
+    if (!client || !channel) { message('เลือกการเชื่อมต่อและ LINE userId ที่อนุญาต พร้อมตั้งเจ้าของเริ่มต้นก่อน'); return Promise.resolve(); }
+    message('กำลังโหลด…');
+    return App.call('api_lineTemplates', client, channel).then(function (res) {
+      if (version !== generation) return;
+      data = res; options($('account'), data.accounts, 'account_id', 'account_name'); categories(); render(); $('save').disabled = false; message(data.items.length + ' แม่แบบ');
+    }).catch(function (e) { if (version === generation) message(e.message); });
+  }
+  function channels() {
+    var c = contexts.find(function (x) { return x.client_id === $('client').value; });
+    options($('channel'), (c ? c.allowed_channel_user_ids : []).filter(function (id) { return /^U[0-9a-f]{32}$/i.test(id); }).map(function (id) { return { id: id, name: id }; }), 'id', 'name');
+    if ($('channel').options.length > 1) $('channel').selectedIndex = 1;
+    return load();
+  }
+  $('client').addEventListener('change', channels); $('channel').addEventListener('change', load); $('type').addEventListener('change', function () { categories(); }); $('new').addEventListener('click', reset);
+  $('form').addEventListener('submit', function (ev) {
+    ev.preventDefault(); if (busy) return;
+    var client = $('client').value, channel = $('channel').value;
+    var input = { template_id: $('id').value, item_name: $('name').value, transaction_type: $('type').value, account_id: $('account').value,
+      category_id: $('category').value, amount: $('amount').value, sort_order: Number($('order').value), is_active: $('active').checked };
+    lock(true);
+    submitter([client, channel, input], function (key) { return App.call('api_saveLineTemplate', client, channel, input, key); })
+      .then(function () { reset(); return load(); }).catch(function (e) { message(e.message); }).finally(function () { lock(false); });
+  });
+  App.onShow('line-templates', function () {
+    message('กำลังโหลดการเชื่อมต่อ…');
+    App.call('api_lineTemplateContexts').then(function (rows) { contexts = rows; options($('client'), contexts, 'client_id', 'client_name'); if (contexts.length) $('client').selectedIndex = 1; return channels(); }).catch(function (e) { message(e.message); });
+  });
+})();
+</script>

@@ -1,5 +1,40 @@
 # Issues
 
+## ISSUE-004 — confirmation helper mismatch found by browser QA
+
+- พบ: 2026-11-30; Phase2/P2-T1 และ Phase5/P5-T1; Status: RESOLVED
+- รายละเอียด/ผลกระทบ: ปุ่มลบแม่แบบไม่เปิด dialog; พบหน้า approvals เดิมใช้ชื่อ helper ผิดเหมือนกัน
+- Error: App.confirmAction is not a function
+- Reproduce: local Chrome → แม่แบบ LINE → เพิ่ม → กดลบ
+- Root cause: Scripts.html export helper เป็น App.confirm แต่ caller ใช้ชื่อภายใน confirmAction
+- ทดลอง/ผล/วิธีแก้: เปลี่ยนทั้ง caller ใหม่และ approvals ที่เกี่ยวข้องให้ใช้ App.confirm; rerun browser CRUD และ approvals smoke; ผลสุดท้ายใน TEST_REPORT
+- ไฟล์: PageLineTemplates.html, PageApprovals.html, Scripts.html (อ่านอย่างเดียว)
+- ป้องกัน: ตรวจ public interface จริงและทดสอบ click path ใน browser นอกเหนือจาก Node syntax tests
+
+## ISSUE-003 — preserve legacy budget API contract
+
+- พบ: 2026-11-30; Phase5/P5-T1; Status: RESOLVED
+- รายละเอียด/ผลกระทบ: full regression รอบแรก 329/331; เดิม API ธุรกรรมทั่วไปปฏิเสธ MONTHLY budget ID และ API guide ขาด error ใหม่
+- Error: expected VALIDATION_FK_NOT_FOUND; guide ไม่มี DRAFT_RECOVERY_REQUIRED
+- Reproduce: npm test รุ่นก่อนแก้
+- Root cause: เปิด monthly ID ใน validator ทั่วไปกว้างกว่าขอบเขต new LINE flow; ยังไม่เติม error guide
+- ทดลอง/ผล: จำกัดให้ backend LineActions ส่ง allowMonthlyBudget ภายในเท่านั้น; client JSON ไม่สามารถเปิด flag นี้เอง. การแก้รายการเดิมที่มี monthly link ยังตรวจเดือน/หมวด; เติมคำอธิบาย error ใน PageApiGuide
+- วิธีแก้ที่เลือก: คง legacy contract และเพิ่ม internal option; ผล final regression ดู TEST_REPORT
+- ไฟล์: TransactionService.gs, LineActionService.gs, PageApiGuide.html
+- ป้องกัน: regression API เดิมต้องผ่านโดยไม่ลด expectation เดิม
+
+## ISSUE-002 — test fixture date window
+
+- พบ: 2026-11-30; Phase5/P5-T1; Status: RESOLVED
+- รายละเอียด: TC-C01..03 ใช้วันที่สิ้นสุดคงที่ 2027-12-31 ทำให้ fixture ขัดกับกฎเดิมช่วงทริปไม่เกิน 366 วัน
+- Error: VALIDATION_BUDGET: ช่วงวันที่ของงบทริปต้องไม่เกิน 366 วัน
+- Reproduce: node --test tests/line-rich-menu.test.js รุ่นก่อนแก้ fixture
+- ผลกระทบ: 3 tests ไม่ผ่าน ยังไม่ใช่หลักฐาน defect ของ business rule
+- Root cause: fixture ผูกกับปีคงที่
+- ทดลอง/ผล/วิธีแก้: ใช้ start=end=today ใน isolated fake DB; รันทดสอบใหม่และบันทึกผลใน TEST_REPORT
+- ไฟล์: tests/line-rich-menu.test.js
+- ป้องกัน: fixture ช่วงวันที่ใช้วันนี้สัมพัทธ์และคง production validation เดิม
+
 ## ISSUE-001 — external acceptance unavailable
 
 - พบ: 2026-11-30; Phase 6 / P6-T2; Status: DEFERRED

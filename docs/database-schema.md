@@ -196,7 +196,7 @@ ApiDrafts: draft_id, client_id, actor_id, channel_user_id, draft_status, draft_j
 | 20 | created_at | Timestamp | Y | SYS | |
 | 21 | updated_at | Timestamp | Y | SYS | |
 | 22–25 | from_sub_account_id … to_sub_account_name | | | | บัญชีย่อย (ดู §3) |
-| 26 | budget_id | ID | N | FK → Budgets (EVENT) | "ใช้จากงบ" ทริป/โครงการ เฉพาะ EXPENSE, CREDIT_PURCHASE, INTEREST, FEE, REFUND; รายการกลับรายการคัดลอกจากต้นฉบับ (อนุมัติ 2026-11-27) |
+| 26 | budget_id | ID | N | FK → Budgets | EVENT ตามเดิม; LINE structured spending เพิ่ม MONTHLY ที่ตรงเดือน/หมวด/owner ผ่าน internal validator เท่านั้น (2026-11-30, ADR-004); รายการกลับรายการคัดลอกจากต้นฉบับ |
 | 27 | budget_name | Text(100) | N | PROJ | ชื่องบ refresh เมื่อเปลี่ยนชื่องบ |
 
 ### 4.5 PaymentPlans

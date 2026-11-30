@@ -1,5 +1,15 @@
 # Decisions
 
+## ADR-004 — monthly vs trip semantics
+
+2026-11-30: ประเภท งบประมาณ ใช้ MONTHLY เดิม (วันที่ 1 ถึงสิ้นเดือน และต้องระบุหมวด); ทริป/โครงการใช้ EVENT เดิม (ไม่เกิน 366 วัน). รายเดือนเดิมยังนับรายการอัตโนมัติตามหมวดเมื่อ budget_id ว่าง; รายการ LINE ที่เลือกงบรายเดือนมี budget_id ชัดเจนจึงนับเฉพาะงบที่เลือก ไม่ซ้ำในงบอื่น. EVENT ยังไม่รวมใน MONTHLY. ไม่มี schema/header change. Monthly spending ต้องตรงเดือน/หมวด ตรวจทั้งตอนสร้างและยืนยัน
+
+## ADR-005 — scoped context and atomic confirmation
+
+2026-11-30: template config แยก client/channel; บัญชีต้อง shared หรือ owner ตรง default_owner_id, งบต้องเป็นของ default owner เท่านั้น. ผู้ใช้ LINE หลายคนที่อยู่ใน client เดียวกันแชร์เจ้าของเริ่มต้นโดยตั้งใจ แต่แม่แบบ/บริบท/ร่างแยก channel. งบ shared owner ว่างไม่แสดงในเมนูใหม่. บริบทเลือกงบเป็น token สุ่มใน Cache TTL 6h ผูก client/user/ID; เมื่อเป็น draft แล้วใช้ ID ที่ validated ใน ApiDrafts (TTL24h) ไม่พึ่ง cache ตอน confirm
+
+ร่างชนิด LINE_ACTION ใช้ Operation เดียวกับ business write และปิด draft ภายใน lock. ถ้าเริ่ม confirm แล้วล้มเหลวกลางทาง ห้าม cancel เพื่อไม่ทิ้งธุรกรรมที่เขียนบางส่วน; ให้ retry confirm ID เดิม. หลังร่างหมดอายุแต่มี partial writes ต้องให้ผู้ดูแลตรวจ journal/recovery ในสภาพแวดล้อมที่อนุญาต ห้ามลบข้อมูลเอง. หน้าเว็บยืนยันร่าง LINE ใหม่ได้เฉพาะ Google actor เจ้าของ integration; ร่างเก่าใช้ policy เดิม
+
 ## ADR-001 — reuse existing storage and transaction engine
 
 2026-11-30: ใช้ Settings JSON configuration แยก client/channel สำหรับ Quick Templates; ไม่ใช้ RECURRING เพราะไม่ใช่ scheduled transaction. ทางเลือก QUICK_TEMPLATES Sheet ไม่เลือก เพราะ canonical Settings รองรับ config และไม่ต้องเปลี่ยน schema. ใช้ Operation lock/idempotency ป้องกัน config race; มีขอบเขตขนาด JSON. ApiDrafts เดิมเก็บร่าง, PaymentPlanner/Budgets เดิมเขียนข้อมูลจริงหลัง confirm

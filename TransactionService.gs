@@ -131,7 +131,7 @@ var Transactions = (function () {
   }
 
   /** ตรวจ input ของธุรกรรม (รับเฉพาะ field ที่อนุญาต) */
-  function validate(input, masters, current) {
+  function validate(input, masters, current, options) {
     if (!input || typeof input !== 'object') throw fail('REQUIRED', 'input', 'ไม่พบข้อมูลที่ต้องบันทึก');
     var cur = current || {};
     var type = Validation.requireEnum(input.transaction_type, Config.ENUMS.TRANSACTION_TYPE, 'transaction_type');
@@ -164,7 +164,7 @@ var Transactions = (function () {
     if (!owner) throw fail('FK_NOT_FOUND', 'owner_id', 'ไม่พบเจ้าของที่เลือก');
     if (!owner.isActive && ownerId !== cur.owner_id) throw fail('FK_INACTIVE', 'owner_id', 'เจ้าของที่เลือกถูกปิดใช้งานแล้ว');
 
-    var budgetId = validateBudget(input, type, ownerId, masters, cur);
+    var budgetId = validateBudget(input, type, ownerId, masters, cur, options);
     var note = Validation.requireText(input.note, 'note', { max: Config.TEXT_LIMITS.NOTE, multiline: true, required: !!rule.noteRequired });
     var source = Validation.isBlank(input.source) ? (cur.source || 'MANUAL') : Validation.requireEnum(input.source, CLIENT_SOURCES, 'source');
 
@@ -191,17 +191,25 @@ var Transactions = (function () {
    * "ใช้จากงบ" (งบทริป EVENT, docs/event-budget-plan.md §4.2)
    * ไม่ส่ง budget_id ตอนแก้ไข = คงค่าเดิม (ถ้าประเภทใหม่ยังใช้งบได้); งบปิดแล้วคงไว้ได้เฉพาะค่าเดิม
    */
-  function validateBudget(input, type, ownerId, masters, cur) {
+  function validateBudget(input, type, ownerId, masters, cur, options) {
     var allowed = Config.BUDGET_TRANSACTION_TYPES.indexOf(type) >= 0;
     var raw = input.budget_id === undefined ? (allowed ? cur.budget_id : '') : input.budget_id;
     var id = Validation.requireId(raw, 'budget_id', { required: false }) || '';
     if (!id) return '';
     if (!allowed) throw fail('RULE', 'budget_id', 'เลือกงบได้เฉพาะรายการรายจ่าย ซื้อด้วยบัตร ดอกเบี้ย ค่าธรรมเนียม หรือคืนเงิน');
     var budget = Projection.sourceOf(masters, 'budgets')[id];
-    if (!budget || budget.type !== 'EVENT') throw fail('FK_NOT_FOUND', 'budget_id', 'ไม่พบงบทริปที่เลือก');
+    if (!budget || (budget.type !== 'EVENT' && !(budget.type === 'MONTHLY' && ((options && options.allowMonthlyBudget) || id === cur.budget_id)))) throw fail('FK_NOT_FOUND', 'budget_id', 'ไม่พบงบที่เลือก');
     if (!budget.isActive && id !== cur.budget_id) throw fail('FK_INACTIVE', 'budget_id', 'งบที่เลือกถูกปิดแล้ว');
     if (budget.ownerId && budget.ownerId !== ownerId) {
       throw fail('RULE', 'budget_id', 'งบ "' + budget.name + '" เป็นของ' + (budget.ownerName || 'เจ้าของอื่น') + ' เลือกได้เฉพาะรายการของเจ้าของคนนี้');
+    }
+    if (budget.type === 'MONTHLY') {
+      var row = Database.readAll('Budgets').rows.filter(function (b) { return b.budget_id === id; })[0];
+      var links = Database.readAll('BudgetCategories').rows;
+      if (!row || row.budget_month !== Number(String(input.transaction_date).slice(0, 7).replace('-', '')) ||
+        !links.some(function (l) { return l.budget_id === id && l.category_id === String(input.category_id); })) {
+        throw fail('RULE', 'budget_id', 'วันที่และหมวดหมู่ต้องอยู่ในงบรายเดือนที่เลือก');
+      }
     }
     return id;
   }
@@ -267,7 +275,7 @@ var Transactions = (function () {
     var existing = rows.filter(function (r) { return r.transaction_id === id; })[0];
     if (existing) return existing; // replay หลังเขียนสำเร็จแล้ว
     var masters = Projection.loadMasters();
-    var row = validate(stripControl(input), masters, null);
+    var row = validate(stripControl(input), masters, null, opts);
     if (opts.source) row.source = Validation.requireEnum(opts.source, Config.ENUMS.TRANSACTION_SOURCE, 'source');
     var dups = findPossibleDuplicates(rows, row, id);
     if (dups.length && input.allow_duplicate !== true) {
