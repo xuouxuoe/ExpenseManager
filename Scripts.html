@@ -160,6 +160,50 @@
     var pageHandlers = {};
     var currentPage = null;
 
+    function closeNavMore(restoreFocus) {
+      var toggle = document.getElementById('nav-more-toggle');
+      var panel = document.getElementById('nav-more-panel');
+      if (!toggle || !panel) return;
+      panel.hidden = true;
+      toggle.setAttribute('aria-expanded', 'false');
+      if (restoreFocus) toggle.focus();
+    }
+
+    function initNavMore() {
+      var group = document.getElementById('nav-more');
+      var toggle = document.getElementById('nav-more-toggle');
+      var panel = document.getElementById('nav-more-panel');
+      if (!group || !toggle || !panel || group.dataset.ready) return;
+      group.dataset.ready = 'true';
+      toggle.addEventListener('click', function () {
+        panel.hidden = !panel.hidden;
+        toggle.setAttribute('aria-expanded', String(!panel.hidden));
+      });
+      toggle.addEventListener('keydown', function (event) {
+        if (event.key !== 'ArrowDown') return;
+        event.preventDefault();
+        panel.hidden = false;
+        toggle.setAttribute('aria-expanded', 'true');
+        panel.querySelector('a').focus();
+      });
+      panel.addEventListener('click', function (event) {
+        if (event.target.closest('a')) closeNavMore(true);
+        else if (event.target.closest('button')) closeNavMore(false);
+      });
+      document.addEventListener('click', function (event) {
+        if (!group.contains(event.target)) closeNavMore(false);
+      });
+      group.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !panel.hidden) {
+          event.preventDefault();
+          closeNavMore(true);
+        }
+      });
+      group.addEventListener('focusout', function (event) {
+        if (!group.contains(event.relatedTarget)) closeNavMore(false);
+      });
+    }
+
     /** fn ถูกเรียกทุกครั้งที่หน้านั้นถูกแสดง */
     function onShow(page, fn) {
       (pageHandlers[page] = pageHandlers[page] || []).push(fn);
@@ -169,19 +213,27 @@
       var pages = document.querySelectorAll('[data-page]');
       var exists = Array.prototype.some.call(pages, function (p) { return p.getAttribute('data-page') === page; });
       if (!exists) return false;
+      closeNavMore(false);
       Array.prototype.forEach.call(pages, function (p) { p.hidden = p.getAttribute('data-page') !== page; });
       Array.prototype.forEach.call(document.querySelectorAll('[data-nav]'), function (a) {
         var active = a.getAttribute('data-nav') === page;
         a.classList.toggle('nav-active', active);
-        if (active) { a.setAttribute('aria-current', 'page'); a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+        if (active) {
+          a.setAttribute('aria-current', 'page');
+          var navTarget = a.closest('#nav-more') ? document.getElementById('nav-more-toggle') : a;
+          navTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
         else a.removeAttribute('aria-current');
       });
+      var moreToggle = document.getElementById('nav-more-toggle');
+      if (moreToggle) moreToggle.classList.toggle('nav-active', !!document.querySelector('#nav-more-panel [aria-current="page"]'));
       currentPage = page;
       (pageHandlers[page] || []).forEach(function (fn) { fn(); });
       return true;
     }
 
     function startRouter(defaultPage) {
+      initNavMore();
       function route() {
         var page = (location.hash || '').replace('#', '');
         if (!showPage(page)) showPage(defaultPage);

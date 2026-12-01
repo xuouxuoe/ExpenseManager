@@ -1,5 +1,9 @@
 # LINE enhancement changelog
 
+## 2026-12-02 — navigation dropdown
+
+- รวมเชื่อมต่อภายนอก แม่แบบ LINE คู่มือเชื่อมต่อ และคู่มือ API ใต้ปุ่มเพิ่มเติม; active state, keyboard, outside click และ panel ไม่ถูกตัดบนจอเล็ก. แก้ Index/Scripts/Styles เท่านั้นใน runtime; local only. Preview ผ่าน; full tests 358/359 (dev-server reload ติด EACCES).
+
 ## 2026-12-02 — reserved breakdown by account × plan
 
 - ReportService.reservedBreakdown + Budgets.accountHoldsByBudget; หน้ารายงานกางดูเงินกันไว้รายแผน/งบทริปต่อบัญชี; 359/359 PASS; local only
