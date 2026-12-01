@@ -1,5 +1,13 @@
 # Handover
 
+## Navigation dropdown — 2026-12-02
+
+Status: IN_PROGRESS. รวมเชื่อมต่อภายนอก แม่แบบ LINE คู่มือเชื่อมต่อ และคู่มือ API ใต้ปุ่มเพิ่มเติม; local only. Acceptance: เปิด/ปิด เลือกหน้า active state คลิกภายนอก Escape keyboard และจอเล็ก; ไม่แก้ backend/ข้อมูล.
+
+## Push c3907a3 — 2026-12-02
+
+DONE: ผู้ใช้สั่ง push (มุมมองเงินกันไว้แยกบัญชี × แผน). backup remote ต่างเฉพาะ BudgetService/ReportService/PageReports; git push main 3680650→c3907a3 SHA ตรง; clasp push + pull แยก 42/42 ตรง. ไม่แตะ deployment/DB_TARGET. รอผู้ใช้ลองหน้ารายงาน
+
 ## Reserved breakdown (account × plan) — 2026-12-02
 
 ผู้ใช้ขอดูว่าเงินกันไว้อยู่บัญชีไหนให้แผนไหน (ระดับแผน). ReportService.reservedBreakdown → dashboard accounts[].reserved_breakdown [{kind PLAN|BUDGET,id,name,amount,schedules,next_payment_month,cancelled}] ไม่อ่าน Sheet เพิ่ม; Budgets.accountHoldsByBudget (accountHolds คำนวณจากตัวนี้ ผลเท่าเดิม). PageReports การ์ดยอดบัญชี: บัญชีที่มีเงินกันเป็น <details> กางได้, ลิงก์ไปแผนชำระ/งบ (ไม่ deep-link ถึงแผน). มุมมองบัญชีย่อย (SUB) ไม่มี breakdown. ไม่แก้ schema/ข้อมูล. 359/359; ยังไม่ push

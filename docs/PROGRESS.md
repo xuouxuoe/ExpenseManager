@@ -1,11 +1,15 @@
 # Progress — authoritative current status
 
-Updated: 2026-12-02T10:00:00+07:00
+## Navigation dropdown — 2026-12-02
+
+Status: IN_PROGRESS. รวมเชื่อมต่อภายนอก แม่แบบ LINE คู่มือเชื่อมต่อ และคู่มือ API ใต้ปุ่มเพิ่มเติม; local only. Acceptance: เปิด/ปิด เลือกหน้า active state คลิกภายนอก Escape keyboard และจอเล็ก; ไม่แก้ backend/ข้อมูล.
+
+Updated: 2026-12-02T11:00:00+07:00
 
 - Current Phase: 6
 - Current Task: P6-T2 (external acceptance)
 - Task Status: TESTING
-- Reserved breakdown (บัญชี × แผน) 2026-12-02: DONE local; npm test 359/359 + preview desktop/mobile; ยังไม่ push/ทดสอบ /dev
+- Reserved breakdown (บัญชี × แผน) 2026-12-02: DONE; push c3907a3 GitHub + Apps Script HEAD (42/42); รอผู้ใช้ยืนยัน
 - แม่แบบรอชำระ (ONE_TIME) ใน LINE จริง: ผู้ใช้แจ้งใช้งานได้ 2026-11-30 (USER_REPORTED); แม่แบบแผนผ่อนยังไม่มีรายงาน
 - ISSUE-010 CLOSED 2026-11-30: ผู้ใช้ปิดบัญชีรหัส 9 ที่ชื่อซ้ำ แล้ว `บัญชี: KTC Visa` ใช้ได้ (USER_REPORTED)
 - Push 3fcd6b5 2026-11-30: DONE GitHub + Apps Script HEAD (42/42); ISSUE-010 รอบ 2 รอผู้ใช้ยืนยัน
