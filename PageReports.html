@@ -67,6 +67,10 @@
   .fr-card { border-radius: 1rem; border: 1px solid #e2e8f0; background: #fff; padding: 1rem; }
   .fr-kpi-label { font-size: .8125rem; color: #64748b; }
   .fr-kpi-value { margin-top: .25rem; font-size: clamp(1.05rem, 4.2vw, 1.375rem); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+  .fr-held-summary { cursor: pointer; list-style: none; }
+  .fr-held-summary::-webkit-details-marker { display: none; }
+  .fr-held-summary:focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; border-radius: .75rem; }
+  .fr-held[open] .fr-held-chev { display: inline-block; transform: rotate(180deg); }
   .fr-meter { height: .5rem; border-radius: 9999px; background: #e2e8f0; overflow: hidden; }
   .fr-meter > span { display: block; height: 100%; border-radius: 9999px; }
   .fr-stat { display: flex; justify-content: space-between; gap: .75rem; font-size: .875rem; padding: .25rem 0; }
@@ -448,15 +452,36 @@
           right = el('p', { class: 'font-semibold text-rose-600', text: baht(a.balance) });
           detail = 'หนี้คงค้าง';
         }
-        var row = el('li', { class: 'flex items-center gap-3 py-2.5' },
+        var held = a.isAsset ? (a.reserved_breakdown || []) : [];
+        var head = el(held.length ? 'summary' : 'div', { class: 'flex items-center gap-3 py-2.5' + (held.length ? ' fr-held-summary' : '') },
           el('span', { class: 'grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-slate-100 text-base', 'aria-hidden': 'true' }, ICONS[a.type] || '•'),
           el('div', { class: 'min-w-0 flex-1' },
             el('p', { class: 'truncate text-sm font-medium', text: a.name }),
-            el('p', { class: 'truncate text-xs text-slate-500', text: detail })),
+            el('p', { class: 'truncate text-xs text-slate-500' }, detail, held.length ? el('span', { class: 'fr-held-chev text-indigo-600', 'aria-hidden': 'true', text: ' ▾' }) : null)),
           el('div', { class: 'shrink-0 text-right' }, right,
             el('p', { class: 'text-xs text-slate-500', text: a.isAsset ? 'ใช้ได้' : 'หนี้' })));
-        list.appendChild(row);
+        list.appendChild(el('li', null, held.length ? el('details', { class: 'fr-held' }, head, heldList(held)) : head));
       });
+    }
+
+    /** เงินกันไว้ของบัญชีหนึ่ง แยกตามแผนชำระและงบทริป (ผลรวมเท่ากับยอด "กันไว้" ของบัญชี) */
+    function heldList(items) {
+      var ul = el('ul', { class: 'mb-2 ml-12 space-y-1.5 rounded-xl bg-slate-50 p-2.5 text-sm' });
+      items.forEach(function (i) {
+        var sub;
+        if (i.kind === 'BUDGET') sub = 'งบทริป/โครงการ';
+        else if (i.cancelled) sub = 'แผนยกเลิกแล้ว · ควรปลดเงินคืน';
+        else sub = i.schedules + ' งวด' + (i.next_payment_month ? ' · ชำระ' + (i.schedules > 1 ? 'ถัดไป ' : ' ') + monthLabel(i.next_payment_month) : '');
+        var target = i.kind === 'BUDGET' ? '#budgets' : '#installments';
+        ul.appendChild(el('li', { class: 'flex items-start justify-between gap-3' },
+          el('a', { href: target, target: '_self', class: 'min-w-0 flex-1 rounded hover:underline', onclick: function () {
+            if (i.kind !== 'BUDGET') App.pref('plannerTab', 'plans');
+          } },
+            el('span', { class: 'block truncate text-slate-800', text: (i.kind === 'BUDGET' ? '🧳 ' : '') + i.name }),
+            el('span', { class: 'block truncate text-xs ' + (i.cancelled ? 'text-amber-700' : 'text-slate-500'), text: sub })),
+          el('span', { class: 'shrink-0 font-medium text-amber-700', text: baht(i.amount) })));
+      });
+      return ul;
     }
 
     function recentCard(rows) {

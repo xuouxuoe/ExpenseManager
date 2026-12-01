@@ -181,6 +181,58 @@ var FinanceReports = (function () {
     };
   }
 
+  /**
+   * เงินกันไว้แยกบัญชี × แผน/งบทริป: { account_id: [{ kind, id, name, amount, schedules, next_payment_month, cancelled }] }
+   * scheduleHolds มาจาก PaymentActivity.balances().schedules และ tripHolds จาก Budgets.accountHoldsByBudget()
+   * ผลรวม amount ของแต่ละบัญชีเท่ากับ reserved ของบัญชีนั้นเสมอ (ไม่อ่าน Sheet เพิ่ม; ชื่อแผนใช้ item_name ของงวด)
+   */
+  function reservedBreakdown(d, scheduleHolds, tripHolds) {
+    var scheduleById = new Map(d.allSchedules.map(function (s) { return [s.schedule_id, s]; }));
+    var groups = Object.create(null);
+    function item(accountId, key, init) {
+      var list = groups[accountId] || (groups[accountId] = Object.create(null));
+      return list[key] || (list[key] = Object.assign({ amount: 0 }, init));
+    }
+    Object.keys(scheduleHolds).forEach(function (scheduleId) {
+      var s = scheduleById.get(scheduleId);
+      var accounts = scheduleHolds[scheduleId].accounts;
+      Object.keys(accounts).forEach(function (accountId) {
+        var amount = accounts[accountId];
+        if (!amount) return;
+        var planId = s ? String(s.plan_id) : '';
+        var row = item(accountId, 'plan-' + planId, { kind: 'PLAN', id: planId, name: s ? s.item_name : 'ไม่พบงวด ' + scheduleId,
+          schedules: 0, next_payment_month: null, live: 0 });
+        row.amount += amount;
+        row.schedules++;
+        if (s && !s.is_cancelled) {
+          row.live++;
+          if (row.next_payment_month === null || s.payment_month < row.next_payment_month) row.next_payment_month = s.payment_month;
+        }
+      });
+    });
+    tripHolds.forEach(function (b) {
+      Object.keys(b.accounts).forEach(function (accountId) {
+        item(accountId, 'budget-' + b.budget_id, { kind: 'BUDGET', id: String(b.budget_id), name: b.budget_name }).amount += b.accounts[accountId];
+      });
+    });
+    var out = Object.create(null);
+    Object.keys(groups).forEach(function (accountId) {
+      out[accountId] = Object.keys(groups[accountId]).map(function (key) {
+        var r = groups[accountId][key];
+        var row = { kind: r.kind, id: r.id, name: r.name, amount: r.amount };
+        if (r.kind === 'PLAN') {
+          row.schedules = r.schedules;
+          row.next_payment_month = r.next_payment_month;
+          row.cancelled = r.live === 0;
+        }
+        return row;
+      }).filter(function (r) { return r.amount !== 0; }).sort(function (a, b) {
+        return b.amount - a.amount || String(a.name).localeCompare(String(b.name));
+      }).map(function (r) { r.amount = baht(r.amount); return r; });
+    });
+    return out;
+  }
+
   function dashboard(filters) {
     var d = data(filters);
     var monthly = Object.create(null);
@@ -256,9 +308,13 @@ var FinanceReports = (function () {
     });
 
     var balances = Ledger.balances(d.accounts, d.allTransactions);
-    var reserves = PaymentActivity.balances(d.reservations, d.allTransactions).accounts;
-    var tripHeld = Budgets.accountHolds(d.allTransactions); // เงินกันของงบทริป (E3)
-    Object.keys(tripHeld).forEach(function (a) { reserves[a] = (reserves[a] || 0) + tripHeld[a]; });
+    var planHolds = PaymentActivity.balances(d.reservations, d.allTransactions);
+    var reserves = planHolds.accounts;
+    var tripHolds = Budgets.accountHoldsByBudget(d.allTransactions); // เงินกันของงบทริป (E3)
+    tripHolds.forEach(function (b) {
+      Object.keys(b.accounts).forEach(function (a) { reserves[a] = (reserves[a] || 0) + b.accounts[a]; });
+    });
+    var breakdown = reservedBreakdown(d, planHolds.schedules, tripHolds);
     var accountTotals = { assets: 0, reserved: 0, available: 0, liabilities: 0 };
     d.accounts.forEach(function (row) {
       var id = row.account_id;
@@ -286,7 +342,7 @@ var FinanceReports = (function () {
         var asset = Ledger.isAsset(row.account_type);
         var held = reserves[id] || 0;
         return { account_id: id, type: row.account_type, is_active: row.is_active === true, name: row.account_name, balance: baht(balances[id]), reserved: baht(held), isAsset: asset,
-          available: asset ? baht(balances[id] - held) : null };
+          available: asset ? baht(balances[id] - held) : null, reserved_breakdown: breakdown[id] || [] };
       }),
       recent: d.transactions.slice().sort(function (a, b) {
         return b.transaction_date.localeCompare(a.transaction_date) || b.created_at.localeCompare(a.created_at);

@@ -1,5 +1,9 @@
 # LINE enhancement changelog
 
+## 2026-12-02 — reserved breakdown by account × plan
+
+- ReportService.reservedBreakdown + Budgets.accountHoldsByBudget; หน้ารายงานกางดูเงินกันไว้รายแผน/งบทริปต่อบัญชี; 359/359 PASS; local only
+
 ## 2026-11-30 — ISSUE-010 round 2
 
 - LineAccess.ownAccount (owner/shared scope) ใช้ในฟอร์มผ่อน/รอชำระ/ใช้เงินงบ; options แสดง (รหัส N) เมื่อชื่อซ้ำ; template form fallback เป็นรหัส; 353/353 PASS

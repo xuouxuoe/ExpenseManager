@@ -389,6 +389,18 @@ var Budgets = (function () {
    */
   function accountHolds(transactions) {
     var out = Object.create(null);
+    accountHoldsByBudget(transactions).forEach(function (b) {
+      Object.keys(b.accounts).forEach(function (a) { out[a] = (out[a] || 0) + b.accounts[a]; });
+    });
+    return out;
+  }
+
+  /**
+   * เงินกันของงบทริปที่มีผล แยกตามงบ: [{ budget_id, budget_name, accounts: { account_id: สตางค์ } }]
+   * ผลรวมทุกงบเท่ากับ accountHolds() เสมอ (ใช้แสดงมุมมองบัญชี × แผน)
+   */
+  function accountHoldsByBudget(transactions) {
+    var out = [];
     var events = Database.readAll(SHEET).rows.filter(function (b) { return !isMonthly(b) && b.is_active === true; });
     if (!events.length) return out;
     var reservations = readHolds();
@@ -398,7 +410,9 @@ var Budgets = (function () {
     var txs = transactions || Database.readAll('Transactions').rows;
     events.forEach(function (b) {
       var hold = holdOf(b, reservations, spentOf(b.budget_id, txs, types));
-      Object.keys(hold.effective).forEach(function (a) { out[a] = (out[a] || 0) + hold.effective[a]; });
+      var accounts = Object.create(null);
+      Object.keys(hold.effective).forEach(function (a) { if (hold.effective[a]) accounts[a] = hold.effective[a]; });
+      if (Object.keys(accounts).length) out.push({ budget_id: b.budget_id, budget_name: b.budget_name, accounts: accounts });
     });
     return out;
   }
@@ -553,6 +567,6 @@ var Budgets = (function () {
 
   return { list: list, save: save, createWithin: createWithin, previewCreate: previewCreate, setActive: setActive, copyMonth: copyMonth, weeksOf: weeksOf, status: status,
     saveEvent: saveEvent, listEvents: listEvents, eventStatus: eventStatus, eventOptions: eventOptions,
-    reserveEvent: reserveEvent, accountHolds: accountHolds };
+    reserveEvent: reserveEvent, accountHolds: accountHolds, accountHoldsByBudget: accountHoldsByBudget };
 
 })();

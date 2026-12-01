@@ -1,5 +1,9 @@
 # Test report
 
+## Reserved breakdown (account × plan) — 2026-12-02
+
+`npm test` 359/359 (ใหม่ tests/reserved-breakdown.test.js 4 กรณี: รวมหลายงวด/แยกบัญชี/สตางค์, ปลดเงิน+ชำระด้วยเงินกัน+REVERSE_PAY คืนเงินกัน, ยกเลิกแผนหายจากรายการ, งบทริป BUDGET + accountHolds เท่าเดิม; ผลรวมรายการ = reserved ทุกกรณี). Preview (ข้อมูลจำลอง): SCB กันไว้ 800 → กางเห็น "โทรศัพท์ใหม่ 1 งวด · ชำระ ก.พ. 70 800.00"; 375px ไม่ล้น; summary โฟกัส/กดเปิดปิดได้; ลิงก์ไป #installments (plannerTab=plans) target _self; ไม่มี console error. NOT_RUN: /dev, ป้าย "แผนยกเลิกแล้ว" (ยกเลิกแผนปลดเงินอัตโนมัติ จึงสร้างกรณีนี้ผ่าน API ไม่ได้)
+
 ## User-reported LINE card payment acceptance — 2026-12-01
 
 ผู้ใช้แจ้ง "ทดสอบแชตจ่ายค่าบัตรใน LINE แล้ว ใช้งานได้" (ISSUE-011; USER_REPORTED; agent ไม่เห็นหน้าจอ/Sheet). ยังไม่มีรายงานผู้ใช้: เบิกเงินสด/ดอกเบี้ย/ค่าธรรมเนียมผ่านแชต, แม่แบบแผนผ่อน, checkbox หน้ารายงาน

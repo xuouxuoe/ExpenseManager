@@ -1,5 +1,9 @@
 # Handover
 
+## Reserved breakdown (account × plan) — 2026-12-02
+
+ผู้ใช้ขอดูว่าเงินกันไว้อยู่บัญชีไหนให้แผนไหน (ระดับแผน). ReportService.reservedBreakdown → dashboard accounts[].reserved_breakdown [{kind PLAN|BUDGET,id,name,amount,schedules,next_payment_month,cancelled}] ไม่อ่าน Sheet เพิ่ม; Budgets.accountHoldsByBudget (accountHolds คำนวณจากตัวนี้ ผลเท่าเดิม). PageReports การ์ดยอดบัญชี: บัญชีที่มีเงินกันเป็น <details> กางได้, ลิงก์ไปแผนชำระ/งบ (ไม่ deep-link ถึงแผน). มุมมองบัญชีย่อย (SUB) ไม่มี breakdown. ไม่แก้ schema/ข้อมูล. 359/359; ยังไม่ push
+
 ## ISSUE-011 closed — 2026-12-01
 
 ผู้ใช้แจ้งแชตจ่ายค่าบัตรใน LINE ใช้งานได้. ไม่ต้องขอทดสอบซ้ำ. ยังไม่มีผล: CASH_ADVANCE/INTEREST/FEE ผ่านแชต, แม่แบบแผนผ่อน, checkbox หน้ารายงาน
