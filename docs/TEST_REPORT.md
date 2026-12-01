@@ -1,8 +1,12 @@
 # Test report
 
+## Navigation dropdown — 2026-12-02
+
+Local preview: เปิด/ปิดเพิ่มเติม เลือกครบ integrations/line-templates/connect-guide/api-guide แล้ว panel ปิด; ปุ่มเพิ่มเติม active เมื่ออยู่ในกลุ่มและล้างเมื่อกลับ transactions. ArrowDown โฟกัสลิงก์แรก; Escape ปิดและคืนโฟกัส; คลิกภายนอกปิด. ตรวจภาพที่ 375×812: ปุ่มเพิ่มเติมอยู่ขวา เมนูหลักเลื่อนได้ panel แสดงครบไม่ถูกตัด; console error 0. npm test: 358 PASS/1 FAIL จาก tests/dev-server.test.js (Preview request failed: EACCES จาก local HTTP ใน environment); ไม่ใช่การทดสอบ UI dropdown ล้มเหลว. npm run dev พบพอร์ต 5178 ถูกใช้อยู่ จึงใช้ preview เดิมซึ่งโหลด source ปัจจุบัน. NOT_RUN: Apps Script /dev และอุปกรณ์มือถือจริง. ไม่ push/deploy/แก้ข้อมูล.
+
 ## Push verification c3907a3 — 2026-12-02
 
-git ls-remote main = c3907a3 ตรง local; clasp push + pull แยก 42/42 ไม่มีต่าง; npm test 359/359 ก่อน push. NOT_RUN: /dev จริง
+git ls-remote main = c3907a3 ตรง local; clasp push + pull แยก 42/42 ตรงกับ working tree แต่ Index/Scripts/Styles.html บน Apps Script ≠ c3907a3 (การแก้ที่ยังไม่ commit ติดไป; ผู้ใช้ให้คงไว้); npm test 359/359 ก่อน push. NOT_RUN: /dev จริง
 
 ## Reserved breakdown (account × plan) — 2026-12-02
 

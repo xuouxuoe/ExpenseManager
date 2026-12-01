@@ -2,14 +2,14 @@
 
 ## Navigation dropdown — 2026-12-02
 
-Status: IN_PROGRESS. รวมเชื่อมต่อภายนอก แม่แบบ LINE คู่มือเชื่อมต่อ และคู่มือ API ใต้ปุ่มเพิ่มเติม; local only. Acceptance: เปิด/ปิด เลือกหน้า active state คลิกภายนอก Escape keyboard และจอเล็ก; ไม่แก้ backend/ข้อมูล.
+Status: DONE (local UI). รวม 4 หน้าใต้ปุ่มเพิ่มเติมใน Index/Scripts/Styles. Browser preview ผ่าน: เปิด/ปิด เลือกทุกหน้า active state กลับเมนูหลัก คลิกภายนอก ArrowDown/Escape และ 375px ไม่มีเมนูถูกตัด; console error 0. npm test 358/359; dev-server reload test ติด Preview request failed: EACCES (environment). ไม่แก้ backend/ข้อมูล; ยังไม่ push/deploy หรือทดสอบ /dev.
 
 Updated: 2026-12-02T11:00:00+07:00
 
 - Current Phase: 6
 - Current Task: P6-T2 (external acceptance)
 - Task Status: TESTING
-- Reserved breakdown (บัญชี × แผน) 2026-12-02: DONE; push c3907a3 GitHub + Apps Script HEAD (42/42); รอผู้ใช้ยืนยัน
+- Reserved breakdown (บัญชี × แผน) 2026-12-02: DONE; push c3907a3 GitHub + Apps Script HEAD (HEAD มี Index/Scripts/Styles.html ที่ยังไม่ commit ติดไป ผู้ใช้ให้คงไว้); รอผู้ใช้ยืนยัน
 - แม่แบบรอชำระ (ONE_TIME) ใน LINE จริง: ผู้ใช้แจ้งใช้งานได้ 2026-11-30 (USER_REPORTED); แม่แบบแผนผ่อนยังไม่มีรายงาน
 - ISSUE-010 CLOSED 2026-11-30: ผู้ใช้ปิดบัญชีรหัส 9 ที่ชื่อซ้ำ แล้ว `บัญชี: KTC Visa` ใช้ได้ (USER_REPORTED)
 - Push 3fcd6b5 2026-11-30: DONE GitHub + Apps Script HEAD (42/42); ISSUE-010 รอบ 2 รอผู้ใช้ยืนยัน

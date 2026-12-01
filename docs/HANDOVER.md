@@ -2,11 +2,11 @@
 
 ## Navigation dropdown — 2026-12-02
 
-Status: IN_PROGRESS. รวมเชื่อมต่อภายนอก แม่แบบ LINE คู่มือเชื่อมต่อ และคู่มือ API ใต้ปุ่มเพิ่มเติม; local only. Acceptance: เปิด/ปิด เลือกหน้า active state คลิกภายนอก Escape keyboard และจอเล็ก; ไม่แก้ backend/ข้อมูล.
+Status: DONE (local UI). Index.html รวม integrations/line-templates/connect-guide/api-guide ใต้เพิ่มเติม; แถวหลักเลื่อนแนวนอนและ dropdown อยู่นอก overflow. Scripts.html จัด expanded/focus/ArrowDown/Escape/outside click/route active; Styles.html คุม panel และ focus contrast. Preview ผ่านทั้ง 4 ลิงก์/กลับหน้าหลัก/375px/keyboard/close; console error 0. npm test 358/359 (dev-server.test.js ติด localhost EACCES). ไม่แก้ backend/ข้อมูล; ยังไม่ push/deploy หรือทดสอบ /dev. เก็บข้อจำกัดไว้ ไม่ต้องแก้ business code เพื่อหลบ sandbox.
 
 ## Push c3907a3 — 2026-12-02
 
-DONE: ผู้ใช้สั่ง push (มุมมองเงินกันไว้แยกบัญชี × แผน). backup remote ต่างเฉพาะ BudgetService/ReportService/PageReports; git push main 3680650→c3907a3 SHA ตรง; clasp push + pull แยก 42/42 ตรง. ไม่แตะ deployment/DB_TARGET. รอผู้ใช้ลองหน้ารายงาน
+DONE: ผู้ใช้สั่ง push (มุมมองเงินกันไว้แยกบัญชี × แผน). backup remote ต่างเฉพาะ BudgetService/ReportService/PageReports; git push main 3680650→c3907a3 SHA ตรง; clasp push + pull แยก 42/42 ตรงกับ working tree (ไม่ใช่ c3907a3): Index/Scripts/Styles.html ถูกแก้ในเครื่องหลัง backup (เมนู "เพิ่มเติม" ยังไม่ commit, ไม่ใช่งานของ agent) จึงขึ้น Apps Script HEAD ด้วย; ผู้ใช้เลือกคงไว้ 2026-12-02. GitHub ยังไม่มี 3 ไฟล์นี้ — ต้อง commit/push ภายหลัง. ไม่แตะ deployment/DB_TARGET. รอผู้ใช้ลองหน้ารายงาน
 
 ## Reserved breakdown (account × plan) — 2026-12-02
 
