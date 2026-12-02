@@ -1,5 +1,9 @@
 # Handover
 
+## Push 095a897 (AI Help) — 2026-12-02
+
+DONE: push งานค้าง (AI Help) ทั้ง GitHub + Apps Script ตามคำสั่งผู้ใช้; Apps Script HEAD = 095a897 ครบ 44 ไฟล์ (Scripts.html บรรทัดที่ขาดจากรอบ c3907a3 ตรงแล้ว). ไม่ deploy/ไม่แตะ DB_TARGET. รอผู้ใช้ลองปุ่มสอบถาม AI บน /dev
+
 ## Push pending changes — 2026-12-02
 
 BLOCKED: ผู้ใช้สั่ง push งานค้างแล้ว; คำสั่งนี้อนุญาต push แทนข้อจำกัดในบันทึกก่อนหน้า. main/origin main ในเครื่องเท่ากันที่ f0ddfe6 แต่ตรวจ remote สดไม่ได้. Build ผ่าน; regression 366/367; diff check ผ่าน. git add สร้าง .git/index.lock ไม่ได้ (Permission denied), fetch เขียน FETCH_HEAD ไม่ได้, ls-remote ล้มเหลว getaddrinfo() thread failed to start. ไม่มี commit/push/deploy รอบนี้. ทำต่อใน session ที่เขียน Git metadata และเชื่อม GitHub ได้: ตรวจ diff/status อีกครั้ง, ตรวจ failure, commit งาน AI Help พร้อมเอกสาร แล้ว push; ถ้าส่ง Apps Script HEAD ให้ตรวจเป้าหมาย/backup remote ก่อนและ pull แยกตรวจหลังส่งตามขั้นตอนเดิม. Browser acceptance ยังไม่ผ่าน ห้ามเปลี่ยนงาน AI Help เป็น DONE.

@@ -1,5 +1,9 @@
 # Progress — authoritative current status
 
+## Push 095a897 (AI Help) — 2026-12-02
+
+Status: DONE (push). ผู้ใช้สั่ง push งานค้างทั้ง GitHub + Apps Script; รายการ "Push pending changes — BLOCKED" ด้านล่างถูกแทนที่แล้ว. commit 095a897 (AI Help ทั้งชุด); git push main f0ddfe6→095a897 SHA ตรง; clasp push + pull แยก 44/44 ตรงกับ commit. ไม่แตะ deployment/DB_TARGET. AI Help: browser smoke ผ่าน (เปิด modal, คัดลอกสำเร็จ, ไม่มี console error/id ซ้ำ) แต่ยังไม่ได้ทดสอบบน /dev และยังไม่มีผลผู้ใช้
+
 ## Push pending changes — 2026-12-02
 
 Status: BLOCKED. ผู้ใช้อนุญาต push งานค้างแล้ว (แทนข้อห้าม push ของงานก่อนหน้า). ตรวจ main/origin main ในเครื่องเท่ากัน; งาน AI Help ยังไม่ commit. npm run build ผ่าน; npm test 366 PASS/1 FAIL จาก 367; git diff --check ผ่าน. git add ถูกปฏิเสธสิทธิ์สร้าง .git/index.lock; git fetch ถูกปฏิเสธเขียน FETCH_HEAD; git ls-remote ล้มเหลว getaddrinfo() thread failed to start. ยังไม่ commit/push GitHub หรือ Apps Script; ไม่ deploy. งาน AI Help คง TESTING และยังรอ browser acceptance.

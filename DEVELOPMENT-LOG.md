@@ -2,7 +2,7 @@
 
 ## 2026-12-02 — Push request
 
-- Status: BLOCKED (push); งาน AI Help ยัง TESTING.
+- Status: DONE (push 095a897 GitHub + Apps Script 44/44); งาน AI Help ยัง TESTING จนผู้ใช้ทดสอบบน /dev
 - ผู้ใช้อนุญาต push งานค้างแล้ว แทนข้อห้าม push ของรอบพัฒนาเดิม.
 - Build/freshness PASS; AI Help tests 8/8 PASS; full tests 366/367; git diff --check PASS.
 - git add สร้าง .git/index.lock ไม่ได้ (Permission denied); fetch เขียน FETCH_HEAD ไม่ได้; ls-remote ล้มเหลว getaddrinfo() thread failed to start.

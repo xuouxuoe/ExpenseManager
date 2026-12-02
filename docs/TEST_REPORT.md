@@ -1,5 +1,9 @@
 # Test report
 
+## Push 095a897 (AI Help) — 2026-12-02
+
+npm test 367/367 บน worktree แยกของ commit 095a897 (EACCES รอบก่อนเป็นข้อจำกัด sandbox ของ session นั้น). Preview: เมนูเพิ่มเติม → สอบถาม AI เปิด dialog, กดคัดลอก → "คัดลอกสำเร็จแล้ว", console error 0, ไม่มี id ซ้ำ. Backup remote ต่างเฉพาะ Code/Index/Scripts + AiHelp/AiHelpContent ใหม่; หลัง push pull แยก 44/44 = commit. NOT_RUN: /dev จริง, เปิดลิงก์ ChatGPT/Gemini/Claude
+
 ## Pending AI Help push — 2026-12-02
 
 npm run build PASS; pretest freshness PASS (22380 characters); npm test 366 PASS/1 FAIL จาก 367 (ยังไม่ตรวจรายละเอียด failure รอบนี้); AI Help tests ทั้ง 8 PASS; git diff --check PASS. ไม่ได้ทดสอบ browser/Apps Script จริง. Push BLOCKED: เขียน .git/index.lock และ FETCH_HEAD ไม่ได้; remote lookup ล้มเหลว getaddrinfo() thread failed to start. ไม่ commit/push/deploy.
