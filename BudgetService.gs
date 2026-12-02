@@ -286,7 +286,7 @@ var Budgets = (function () {
     var start = Validation.requireDate(f.start_date, 'start_date');
     var end = Validation.requireDate(f.end_date, 'end_date');
     if (end < start) throw fail('end_date', 'วันสิ้นสุดต้องไม่ก่อนวันเริ่ม');
-    if (dayNumber(end) - dayNumber(start) + 1 > MAX_EVENT_DAYS) throw fail('end_date', 'ช่วงวันที่ของงบทริปต้องไม่เกิน ' + MAX_EVENT_DAYS + ' วัน');
+    if (dayNumber(end) - dayNumber(start) + 1 > MAX_EVENT_DAYS) throw fail('end_date', 'ช่วงวันที่ของงบทริป/งบแผนต้องไม่เกิน ' + MAX_EVENT_DAYS + ' วัน');
     return { budget_name: name, owner_id: ownerId, amount: baht(amount), start_date: start, end_date: end,
       budget_month: Number(start.slice(0, 7).replace('-', '')),
       note: Validation.requireText(f.note, 'note', { max: Config.TEXT_LIMITS.NOTE, multiline: true }) };
@@ -317,16 +317,16 @@ var Budgets = (function () {
         if (!id) {
           var newId = ctx.id(SHEET, 'event-budget');
           if (budgets.some(function (b) { return b.budget_id === newId; })) return { budget_id: newId }; // replay
-          if (duplicateOf(newId)) throw fail('budget_name', 'มีงบทริปชื่อนี้ที่เปิดใช้อยู่แล้ว');
+          if (duplicateOf(newId)) throw fail('budget_name', 'มีงบทริป/งบแผนชื่อนี้ที่เปิดใช้อยู่แล้ว');
           var row = Projection.apply(SHEET, Object.assign({ budget_id: newId, weekly_amount: 0, is_active: true, budget_kind: 'EVENT',
             created_at: ctx.now, updated_at: ctx.now }, clean), masters);
           Database.appendRowsIfAbsent(SHEET, [row]);
           return { budget_id: newId };
         }
         var current = budgets.find(function (b) { return b.budget_id === id; });
-        if (!current || isMonthly(current)) throw Util.AppError('NOT_FOUND', 'ไม่พบงบทริปที่ต้องการแก้');
+        if (!current || isMonthly(current)) throw Util.AppError('NOT_FOUND', 'ไม่พบงบทริป/งบแผนที่ต้องการแก้');
         if (!current.is_active) throw fail('budget_id', 'งบนี้ถูกปิดแล้ว เปิดใช้งานก่อนแก้ไข');
-        if (duplicateOf(id)) throw fail('budget_name', 'มีงบทริปชื่อนี้ที่เปิดใช้อยู่แล้ว');
+        if (duplicateOf(id)) throw fail('budget_name', 'มีงบทริป/งบแผนชื่อนี้ที่เปิดใช้อยู่แล้ว');
         if (clean.owner_id && clean.owner_id !== current.owner_id) {
           var mismatch = eventTransactions(id, Database.readAll('Transactions').rows).some(function (t) { return t.owner_id !== clean.owner_id; });
           if (mismatch) throw fail('owner_id', 'มีรายการของเจ้าของคนอื่นใช้งบนี้อยู่ เปลี่ยนเจ้าของงบไม่ได้');
@@ -435,7 +435,7 @@ var Budgets = (function () {
         var reservations = readHolds();
         if (reservations.some(function (r) { return r.budget_reservation_id === rowId; })) return { budget_reservation_id: rowId }; // replay
         var budget = Database.readAll(SHEET).rows.filter(function (b) { return b.budget_id === id; })[0];
-        if (!budget || isMonthly(budget)) throw Util.AppError('NOT_FOUND', 'ไม่พบงบทริปที่เลือก');
+        if (!budget || isMonthly(budget)) throw Util.AppError('NOT_FOUND', 'ไม่พบงบทริป/งบแผนที่เลือก');
         if (budget.is_active !== true) throw fail('budget_id', 'งบนี้ถูกปิดแล้ว');
         var accountRows = Database.readAll('Accounts').rows;
         var account = accountRows.filter(function (a) { return a.account_id === accountId; })[0];
@@ -559,7 +559,7 @@ var Budgets = (function () {
     }
     var id = ctx.id(SHEET, 'event-budget'), rows = Database.readAll(SHEET).rows;
     if (rows.some(function (b) { return b.budget_id === id; })) return { budget_id: id };
-    if (rows.some(function (b) { return !isMonthly(b) && b.is_active && String(b.budget_name).trim().toLowerCase() === clean.budget_name.toLowerCase(); })) throw fail('budget_name', 'มีงบทริปชื่อนี้อยู่แล้ว');
+    if (rows.some(function (b) { return !isMonthly(b) && b.is_active && String(b.budget_name).trim().toLowerCase() === clean.budget_name.toLowerCase(); })) throw fail('budget_name', 'มีงบทริป/งบแผนชื่อนี้อยู่แล้ว');
     var row = Projection.apply(SHEET, Object.assign({ budget_id: id, weekly_amount: 0, is_active: true, budget_kind: 'EVENT', created_at: ctx.now, updated_at: ctx.now }, clean), masters);
     Database.appendRowsIfAbsent(SHEET, [row]);
     return { budget_id: id };

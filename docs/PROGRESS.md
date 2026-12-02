@@ -1,5 +1,9 @@
 # Progress — authoritative current status
 
+## Rename label งบทริป → งบทริป/งบแผน — 2026-12-02
+
+Status: DONE (local). ผู้ใช้สั่งแก้ข้อความ: หน้าเว็บ (งบใช้จ่าย, รายการ, รายงาน, คู่มือ API), ข้อความ error ของงบ, LINE help และ AI-USER-GUIDE + build:help; ไม่เปลี่ยนชื่อในโค้ด/comment/schema (budget_kind = EVENT เดิม). npm test 380/380; preview หน้า งบใช้จ่าย แสดงข้อความใหม่. ยังไม่ commit/push
+
 ## Receivables (ลูกหนี้ / เงินให้ยืม) R1–R3 — 2026-12-02
 
 Status: TESTING (local ผ่าน; ยังไม่ commit/push/clasp push และยังไม่ทดสอบบน Apps Script /dev). ผู้ใช้อนุมัติแบบ ก. (ชีต Debtors + Receivables, Transactions ต่อท้าย receivable_id/debtor_id/debtor_name, ประเภท LEND/COLLECT/WRITE_OFF), ตัดหนี้สูญรับรู้เป็นรายจ่าย, Dashboard แสดงลูกหนี้แยก, ขอบเขต R1–R3 บนเว็บ. npm test 380/380 PASS; browser preview desktop/mobile ผ่าน (ให้ยืม, รับคืน, ประวัติ, กลับรายการ, การ์ด Dashboard, ฟอร์มรายการไม่มีประเภทลูกหนี้, ไม่มี console error, ไม่มี horizontal scroll). ไฟล์: Config.gs, TransactionService.gs, ProjectionService.gs, ReceivableService.gs (ใหม่), Code.gs, Index.html, PageReceivables.html (ใหม่), PageTransactions.html, PageReports.html, docs/AI-USER-GUIDE.md + AiHelpContent.html (generated), AGENTS.md §7/§7.1/§7.3, docs/database-schema.md, docs/business-rules.md, docs/receivables-plan.md, tests/receivables.test.js (ใหม่), tests/database.test.js

@@ -62,7 +62,7 @@
       <p id="tx-f-sort-hint" class="field-hint">รายการจากสลิปใช้วันที่บนสลิป เลือก “เวลาที่บันทึก” เพื่อดูรายการที่เพิ่งบันทึกบนสุด</p>
     </div>
     <div id="tx-f-budget-box" class="col-span-2 sm:col-span-4" hidden>
-      <label for="tx-f-budget" class="field-label">งบทริป/โครงการ</label>
+      <label for="tx-f-budget" class="field-label">งบทริป/งบแผน</label>
       <select id="tx-f-budget" class="field-input" aria-describedby="tx-f-budget-hint"></select>
       <p id="tx-f-budget-hint" class="field-hint empty:hidden"></p>
     </div>
@@ -271,7 +271,7 @@
     var FIELD_LABELS = {
       transaction_type: 'ประเภทรายการ', amount: 'จำนวนเงิน', transaction_date: 'วันที่ทำรายการ', from_account_id: 'บัญชีต้นทาง',
       to_account_id: 'บัญชีปลายทาง', category_id: 'หมวดหมู่', item_name: 'ชื่อรายการ', owner_id: 'เจ้าของรายการ',
-      description: 'รายละเอียด', note: 'หมายเหตุ', external_ref: 'เลขอ้างอิง', budget_id: 'งบทริป'
+      description: 'รายละเอียด', note: 'หมายเหตุ', external_ref: 'เลขอ้างอิง', budget_id: 'งบทริป/งบแผน'
     };
 
     var state = {
@@ -820,7 +820,7 @@
       if (r.is_reversed) badges.appendChild(el('span', { class: 'rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600', text: 'กลับรายการแล้ว' }));
       if (r.plan_id) badges.appendChild(el('span', { class: 'rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700', text: 'จากแผนชำระ' }));
       if (r.debtor_id) badges.appendChild(el('a', { href: '#receivables', target: '_self', class: 'tx-wrap rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800', text: '🤝 ลูกหนี้: ' + (r.debtor_name || '') }));
-      if (r.budget_id) badges.appendChild(el('span', { class: 'tx-wrap rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700', text: '🧳 ' + (r.budget_name || 'งบทริป') }));
+      if (r.budget_id) badges.appendChild(el('span', { class: 'tx-wrap rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700', text: '🧳 ' + (r.budget_name || 'งบทริป/งบแผน') }));
       var actions = el('div', { class: 'mt-1 flex justify-end gap-1' });
       if (canEdit(r)) actions.appendChild(el('button', { type: 'button', class: 'btn btn-ghost', 'aria-label': 'แก้ไข ' + r.item_name, onclick: function () { openForm(r); } }, 'แก้ไข'));
       if (canReverse(r)) actions.appendChild(el('button', { type: 'button', class: 'btn btn-ghost text-rose-600', 'aria-label': 'กลับรายการ ' + r.item_name, onclick: function () { openReverse(r); } }, 'กลับรายการ'));

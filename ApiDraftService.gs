@@ -147,7 +147,7 @@ var ApiDrafts = (function () {
     var wantCategory = rule.category || '';
     var categories = wantCategory ? m.categories.filter(function (c) { return c.category_type === wantCategory; }) : [];
     var category = wantCategory ? resolve(src.category, categories, 'category_id', ['category_name'], 'category', 'หมวดหมู่') : '';
-    var budget = resolve(src.budget, m.budgets, 'budget_id', ['budget_name'], 'budget', 'งบทริป');
+    var budget = resolve(src.budget, m.budgets, 'budget_id', ['budget_name'], 'budget', 'งบทริป/งบแผน');
     var budgetRow = budget ? m.budgets.filter(function (b) { return b.budget_id === budget; })[0] : null;
     // งบที่ระบุเจ้าของ: ใช้เจ้าของของงบเมื่อไม่ได้ระบุ owner (Transactions.validate ยังตรวจให้ตรงกันอีกชั้น)
     var owner = resolve(src.owner, m.owners, 'owner_id', ['owner_name'], 'owner', 'เจ้าของ') ||

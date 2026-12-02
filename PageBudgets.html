@@ -5,7 +5,7 @@
         <h1 id="bg-title" class="text-xl font-semibold">งบใช้จ่าย</h1>
         <span id="bg-info-btn"></span>
       </div>
-      <p class="text-sm text-slate-500">ตั้งงบรายเดือนแบ่งรายสัปดาห์ หรืองบทริป/โครงการที่เลือกใช้ตอนบันทึกรายการ</p>
+      <p class="text-sm text-slate-500">ตั้งงบรายเดือนแบ่งรายสัปดาห์ หรืองบทริป/งบแผนที่เลือกใช้ตอนบันทึกรายการ</p>
     </div>
     <div class="flex flex-wrap items-end gap-2">
       <div class="flex items-end gap-1" role="group" aria-label="เลือกเดือนของงบ">
@@ -27,7 +27,7 @@
         </button>
       </div>
       <button type="button" id="bg-copy" class="btn btn-secondary">คัดลอกจากเดือนก่อน</button>
-      <button type="button" id="bg-add-event" class="btn btn-secondary"><span aria-hidden="true">+</span>งบทริป</button>
+      <button type="button" id="bg-add-event" class="btn btn-secondary"><span aria-hidden="true">+</span>งบทริป/งบแผน</button>
       <button type="button" id="bg-add" class="btn btn-primary"><span aria-hidden="true">+</span>เพิ่มงบ</button>
     </div>
   </div>
@@ -39,7 +39,7 @@
 <dialog id="bg-event-dialog" class="w-[min(30rem,calc(100vw-1.5rem))] rounded-2xl p-0 shadow-xl" aria-labelledby="bg-event-title">
   <form id="bg-event-form" novalidate class="flex max-h-[88vh] flex-col">
     <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-      <h2 id="bg-event-title" class="text-base font-semibold">เพิ่มงบทริป/โครงการ</h2>
+      <h2 id="bg-event-title" class="text-base font-semibold">เพิ่มงบทริป/งบแผน</h2>
       <button type="button" id="bg-event-close" class="btn btn-ghost" aria-label="ปิดหน้าต่าง">✕</button>
     </div>
     <div class="flex-1 space-y-3 overflow-y-auto px-5 py-4">
@@ -54,7 +54,7 @@
       </div>
       <p id="bg-event-owner-help" class="field-hint">ระบุเจ้าของ = เลือกใช้ได้เฉพาะรายการของเจ้าของคนนั้น · ทุกคน = งบรวมของครอบครัว</p>
       <label class="block"><span class="field-label">หมายเหตุ</span><textarea name="note" rows="2" maxlength="1000" class="field-input"></textarea></label>
-      <p class="rounded-xl bg-indigo-50 px-3 py-2 text-sm text-indigo-800">ตอนบันทึกรายการ เลือก “ใช้จากงบทริป” ได้ทุกบัญชี (รวมบัตรเครดิต) ทุกหมวด และทุกวันที่ เช่น จ่ายที่พักล่วงหน้า · รายการในงบทริปไม่นับในงบรายเดือน</p>
+      <p class="rounded-xl bg-indigo-50 px-3 py-2 text-sm text-indigo-800">ตอนบันทึกรายการ เลือก “ใช้จากงบทริป/งบแผน” ได้ทุกบัญชี (รวมบัตรเครดิต) ทุกหมวด และทุกวันที่ เช่น จ่ายที่พักล่วงหน้า · รายการในงบทริป/งบแผนไม่นับในงบรายเดือน</p>
       <p id="bg-event-error" role="alert" class="text-sm text-rose-700 empty:hidden"></p>
     </div>
     <div class="flex justify-end gap-2 border-t border-slate-200 px-5 py-3">
@@ -100,7 +100,7 @@
 <dialog id="bg-hold-dialog" class="w-[min(28rem,calc(100vw-1.5rem))] rounded-2xl p-0 shadow-xl" aria-labelledby="bg-hold-title">
   <form id="bg-hold-form" novalidate class="flex max-h-[88vh] flex-col">
     <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-      <h2 id="bg-hold-title" class="text-base font-semibold">กันเงินให้งบทริป</h2>
+      <h2 id="bg-hold-title" class="text-base font-semibold">กันเงินให้งบทริป/งบแผน</h2>
       <button type="button" id="bg-hold-close" class="btn btn-ghost" aria-label="ปิดหน้าต่าง">✕</button>
     </div>
     <div class="flex-1 space-y-3 overflow-y-auto px-5 py-4">
@@ -209,7 +209,7 @@
       fixes: [['ยอดใช้ไปไม่ตรง', 'ตรวจหมวดของรายการในหน้า “รายการ” หรือแก้หมวดที่นับเข้างบ (แก้งบ)'],
         ['เปลี่ยนหมวดของงบแล้วงบเดิมหายไป', 'ระบบปิดงบเดิมและสร้างงบใหม่เพื่อเก็บประวัติ ยอดคำนวณจากรายการจริงจึงไม่หาย'],
         ['เดือนใหม่ยังไม่มีงบ', 'กด “คัดลอกจากเดือนก่อน”'],
-        ['ไปเที่ยว/มีโครงการ อยากแยกงบ', 'กด “+ งบทริป” ตั้งช่วงวันที่และยอด แล้วเลือก “ใช้จากงบทริป” ตอนบันทึกรายการ (ไม่นับในงบรายเดือน)']] });
+        ['ไปเที่ยว/มีโครงการ อยากแยกงบ', 'กด “+ งบทริป/งบแผน” ตั้งช่วงวันที่และยอด แล้วเลือก “ใช้จากงบทริป/งบแผน” ตอนบันทึกรายการ (ไม่นับในงบรายเดือน)']] });
     document.getElementById('bg-info-btn').appendChild(info.button);
     document.getElementById('bg-info-panel').appendChild(info.panel);
 
@@ -545,7 +545,7 @@
       });
       var details = el('div', { class: 'mt-3 grid gap-2 sm:grid-cols-2' });
       [breakdown('แยกตามหมวด', b.by_category), breakdown('แยกตามบัญชี/บัตร', b.by_account)].forEach(function (n) { if (n) details.appendChild(n); });
-      return el('article', { class: 'bg-card bg-event' + (level === 'over' ? ' bg-over' : level === 'idle' ? ' bg-idle' : ''), 'aria-label': 'งบทริป ' + b.budget_name },
+      return el('article', { class: 'bg-card bg-event' + (level === 'over' ? ' bg-over' : level === 'idle' ? ' bg-idle' : ''), 'aria-label': 'งบทริป/งบแผน ' + b.budget_name },
         el('div', { class: 'flex flex-wrap items-start justify-between gap-2' },
           el('div', { class: 'min-w-0' },
             el('div', { class: 'flex flex-wrap items-center gap-2' },
@@ -556,7 +556,7 @@
           buttons),
         el('div', { class: 'mt-3 flex flex-wrap items-center gap-4' }, donut(b.spent, Number(b.amount), 76, b.budget_name), stats),
         holdLine(b),
-        details.childNodes.length ? details : el('p', { class: 'mt-3 text-sm text-slate-500', text: 'ยังไม่มีรายการ เลือก “ใช้จากงบทริป” ตอนบันทึกรายการ' }),
+        details.childNodes.length ? details : el('p', { class: 'mt-3 text-sm text-slate-500', text: 'ยังไม่มีรายการ เลือก “ใช้จากงบทริป/งบแผน” ตอนบันทึกรายการ' }),
         b.note ? el('p', { class: 'mt-2 text-xs text-slate-500 [overflow-wrap:anywhere]', text: b.note }) : null);
     }
 
@@ -644,17 +644,17 @@
       var section = el('section', { class: 'space-y-3', 'aria-labelledby': 'bg-events-title' },
         el('div', { class: 'flex flex-wrap items-end justify-between gap-2' },
           el('div', {},
-            el('h2', { id: 'bg-events-title', class: 'text-base font-semibold', text: 'งบทริป / โครงการ' }),
-            el('p', { class: 'text-xs text-slate-500', text: 'ไม่ขึ้นกับเดือนที่เลือกด้านบน · นับเฉพาะรายการที่เลือก “ใช้จากงบทริป”' }))));
+            el('h2', { id: 'bg-events-title', class: 'text-base font-semibold', text: 'งบทริป/งบแผน' }),
+            el('p', { class: 'text-xs text-slate-500', text: 'ไม่ขึ้นกับเดือนที่เลือกด้านบน · นับเฉพาะรายการที่เลือก “ใช้จากงบทริป/งบแผน”' }))));
       if (!active.length) {
         section.appendChild(el('div', { class: 'rounded-2xl border border-dashed border-violet-200 bg-violet-50/40 p-5 text-center text-sm text-slate-600' },
-          el('p', { text: 'ยังไม่มีงบทริปที่เปิดใช้งาน' }),
-          el('button', { type: 'button', class: 'btn btn-secondary mt-3', onclick: function () { openEventForm(null); } }, '+ งบทริป')));
+          el('p', { text: 'ยังไม่มีงบทริป/งบแผนที่เปิดใช้งาน' }),
+          el('button', { type: 'button', class: 'btn btn-secondary mt-3', onclick: function () { openEventForm(null); } }, '+ งบทริป/งบแผน')));
       }
       active.forEach(function (b) { section.appendChild(eventCard(b)); });
       if (closed.length) {
         var more = el('details', { class: 'rounded-2xl border border-slate-200 bg-white p-3' },
-          el('summary', { class: 'cursor-pointer text-sm font-medium text-slate-600', text: 'งบทริปที่ปิดแล้ว (' + closed.length + ')' }));
+          el('summary', { class: 'cursor-pointer text-sm font-medium text-slate-600', text: 'งบทริป/งบแผนที่ปิดแล้ว (' + closed.length + ')' }));
         var inner = el('div', { class: 'mt-3 space-y-3' });
         closed.forEach(function (b) { inner.appendChild(eventCard(b)); });
         more.appendChild(inner);
@@ -676,7 +676,7 @@
       eventRetry = null;
       eventError.textContent = '';
       eventForm.reset();
-      document.getElementById('bg-event-title').textContent = b ? 'แก้งบทริป/โครงการ' : 'เพิ่มงบทริป/โครงการ';
+      document.getElementById('bg-event-title').textContent = b ? 'แก้งบทริป/งบแผน' : 'เพิ่มงบทริป/งบแผน';
       var ownerSelect = efield('owner_id');
       ownerSelect.textContent = '';
       ownerSelect.appendChild(el('option', { value: '', text: 'ทุกคน' }));
@@ -708,7 +708,7 @@
         eventRetry = null;
         eventDialog.close();
         apply(res.page);
-        App.toast('บันทึกงบทริปแล้ว', 'success');
+        App.toast('บันทึกงบทริป/งบแผนแล้ว', 'success');
       }, function (err) {
         eventRetry = ['NETWORK', 'BUSY', 'INTERNAL_ERROR'].indexOf(err.code) >= 0 ? payload : null;
         eventError.textContent = eventRetry ? 'ยังยืนยันผลไม่ได้ กดบันทึกอีกครั้งเพื่อส่งข้อมูลชุดเดิม' : err.message;
@@ -717,7 +717,7 @@
 
     function setEventActive(b, on) {
       var ask = on ? Promise.resolve(true)
-        : App.confirm('ปิดงบทริป “' + b.budget_name + '”? รายการเดิมยังอยู่และยังนับในงบนี้ แต่เลือกใช้กับรายการใหม่ไม่ได้', 'ปิดงบ');
+        : App.confirm('ปิดงบทริป/งบแผน “' + b.budget_name + '”? รายการเดิมยังอยู่และยังนับในงบนี้ แต่เลือกใช้กับรายการใหม่ไม่ได้', 'ปิดงบ');
       ask.then(function (ok) {
         if (!ok) return;
         App.call('api_setBudgetActive', b.budget_id, on, App.newKey(), state.month).then(function (res) {
