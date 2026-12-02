@@ -2,7 +2,7 @@
 
 ## ISSUE-013 — สรุปร่าง LINE แสดงข้อความต้นฉบับซ้ำ
 
-- พบ: 2026-12-02 (ผู้ใช้ทดสอบ ISSUE-012 แล้วแจ้ง "มีการส่งข้อความซ้ำ"); Status: RESOLVED (clasp push /dev แล้ว) — รอผู้ใช้ทดสอบใน LINE
+- พบ: 2026-12-02 (ผู้ใช้ทดสอบ ISSUE-012 แล้วแจ้ง "มีการส่งข้อความซ้ำ"); Status: RESOLVED (ผู้ใช้ยืนยันใน LINE 2026-12-02 "ไม่ซ้ำแล้ว" USER_REPORTED)
 - รายละเอียด: ร่างรายรับถูกต้อง (159 บาท เข้ากรุงไทย ไม่มีบัญชีต้นทาง) แต่บรรทัดท้ายการ์ดเป็นข้อความที่ผู้ใช้พิมพ์ทั้งประโยค
 - สาเหตุ: AI ใส่ข้อความต้นฉบับทั้งหมดใน description; summaryText แสดง description และถ้ายืนยันจะถูกบันทึกลง Transactions.description
 - แก้: AiParser.normalize ตัด description/note ที่ (หลังตัดช่องว่าง/เครื่องหมาย) ตรงกับข้อความผู้ใช้หรือ item_name ทั้งรายการและแผน; schema อธิบาย description/note ให้ AI ไม่คัดลอกข้อความ
@@ -11,7 +11,7 @@
 
 ## ISSUE-012 — LINE รายรับถูกปฏิเสธ "ประเภทนี้ไม่ใช้ from_account_id"
 
-- พบ: 2026-12-02 (ผู้ใช้รายงาน: รายรับค่าข้าว/ค่าหัก ณ ที่จ่าย ระบุ "ออมสิน" ยอด 159 บาท เข้ากรุงไทย); Status: RESOLVED (local + push /dev) — รอผู้ใช้ทดสอบใน LINE
+- พบ: 2026-12-02 (ผู้ใช้รายงาน: รายรับค่าข้าว/ค่าหัก ณ ที่จ่าย ระบุ "ออมสิน" ยอด 159 บาท เข้ากรุงไทย); Status: RESOLVED (ผู้ใช้ทดสอบบน /dev ได้ร่างรายรับถูกต้อง 2026-12-02 USER_REPORTED)
 - สาเหตุ: AI ตีความธนาคารของผู้จ่าย (ออมสิน) เป็น from_account ของ INCOME; ApiDrafts.toTransactionInput ส่งต่อ → Transactions.validate ปฏิเสธ เพราะ INCOME ไม่ใช้บัญชีต้นทาง
 - แก้: ApiDrafts.toTransactionInput ตัด from_account เมื่อประเภท (หลังแปลง CASH_ADVANCE แล้ว) ไม่ใช้บัญชีต้นทาง (INCOME/REFUND); เพิ่มกฎใน prompt AI ว่า INCOME ต้อง from_account=null. ฝั่ง to ของรายจ่ายยังปฏิเสธตามเดิม (test ISSUE-011 ตั้งใจไว้ เพราะอาจเป็นการโอน). INCOME ที่ from เป็นบัตร/สินเชื่อยังแปลงเป็น CASH_ADVANCE
 - ผลข้างเคียง: Integration API draft.create ที่ส่ง INCOME + from_account บัญชีสินทรัพย์ จะไม่ถูกปฏิเสธอีก (ตัดทิ้งเหมือนหมวดของ ISSUE-011)
