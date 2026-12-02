@@ -6,6 +6,10 @@
 
 2026-11-30 (ผู้ใช้สั่ง): ข้อความที่ยังมี `[ยอดเงิน]` ตอบเตือนทันทีโดยไม่เรียก AI; เมนูใช้เงินจากงบแสดงงบรายเดือนเฉพาะเดือนปัจจุบัน (เดิมทุกเดือนที่ active) เพราะฟอร์มเติมวันที่วันนี้ ทริปคงเดิม
 
+## ADR-008 — Receivables module (ลูกหนี้ / เงินให้ยืม)
+
+2026-12-02 (ผู้ใช้อนุมัติ): ใช้ชีตเฉพาะ Debtors + Receivables และประเภทธุรกรรม LEND/COLLECT/WRITE_OFF ที่มี receivable_id (แบบ ก.) แทนบัญชีประเภท RECEIVABLE เพื่อติดตามหลายก้อนต่อผู้ยืม วันนัดคืน และค้างเกินกำหนด; ตัดหนี้สูญรับรู้เป็นรายจ่ายหมวดที่ผู้ใช้เลือก; ลูกหนี้คงค้างแสดงแยก ไม่รวมสินทรัพย์/เงินใช้ได้จริง; ขอบเขต R1–R3 บนเว็บ (LINE/AI และงวดรับคืนเป็นรอบถัดไป). Production ต้อง deploy โค้ดใหม่ก่อนบันทึกลูกหนี้ เพราะโค้ดเก่าไม่รู้จักประเภทใหม่
+
 ## ADR-007 — ID allocation and confirmation integrity
 
 2026-11-30: counter Script Properties เป็นhigh-water mark แต่ไม่เป็นหลักฐานว่าIDยังว่างหลังcopy/restore. IdSequenceอ่านMAX(counter,Sheet max ID)ครั้งเดียวต่อตารางหลังได้lock; คงcounterที่สูงกว่าเพื่อไม่ใช้เลขที่เคยจองซ้ำ. Business tablesใช้executioncache; OperationJournal/AuditLogsอ่านเฉพาะคอลัมน์PKไม่ดึงpayloadใหญ่. ยอมเพิ่มboundedIDcolumnreads2ครั้งในการเขียนทั่วไป โดยคงwritecount/TextFinder/replay budgetsเดิม (performancetestsปรับพร้อมเหตุผล)

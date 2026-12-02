@@ -261,7 +261,11 @@
       REFUND: { label: 'ได้รับเงินคืน', from: null, to: ['ASSET', 'LIABILITY'], category: 'EXPENSE', toLabel: 'คืนเข้าบัญชี', sign: 1, icon: '↩️',
         hint: 'ลดรายจ่ายในหมวดที่เลือก' },
       ADJUSTMENT: { label: 'ปรับยอด', from: 'OPTIONAL', to: 'OPTIONAL', category: null, fromLabel: 'ลดยอดบัญชี', toLabel: 'เพิ่มยอดบัญชี', sign: 0, icon: '⚖️',
-        hint: 'ระบุบัญชีฝั่งใดฝั่งหนึ่ง และต้องใส่เหตุผลในหมายเหตุ', noteRequired: true }
+        hint: 'ระบุบัญชีฝั่งใดฝั่งหนึ่ง และต้องใส่เหตุผลในหมายเหตุ', noteRequired: true },
+      // ลูกหนี้: แสดง/กรองได้ แต่บันทึกจากหน้าลูกหนี้เท่านั้น (system = ไม่อยู่ในฟอร์มนี้)
+      LEND: { label: 'ให้ยืม (ลูกหนี้)', from: ['ASSET'], to: null, category: null, sign: 0, icon: '🤝', system: true },
+      COLLECT: { label: 'รับคืนจากลูกหนี้', from: null, to: ['ASSET'], category: null, sign: 0, icon: '📥', system: true },
+      WRITE_OFF: { label: 'ตัดหนี้สูญ', from: null, to: null, category: 'EXPENSE', sign: -1, icon: '🧾', system: true }
     };
     var ASSET = ['CASH', 'BANK', 'E_WALLET'];
     var FIELD_LABELS = {
@@ -791,7 +795,7 @@
       return el('p', { class: 'whitespace-nowrap text-right font-semibold ' + cls, text: prefix + money(r.amount) });
     }
 
-    function canEdit(r) { return !r.reversal_of && !r.is_reversed && !r.plan_id; }
+    function canEdit(r) { return !r.reversal_of && !r.is_reversed && !r.plan_id && !r.receivable_id; }
     // รายการที่เชื่อมแผน (ซื้อด้วยบัตร/ชำระงวด/ดอกเบี้ย) จัดการผ่านหน้าแผนชำระเท่านั้น
     function canReverse(r) { return !r.reversal_of && !r.is_reversed && !r.plan_id; }
 
@@ -815,6 +819,7 @@
       if (r.reversal_of) badges.appendChild(el('span', { class: 'rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700', text: 'รายการกลับ' }));
       if (r.is_reversed) badges.appendChild(el('span', { class: 'rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600', text: 'กลับรายการแล้ว' }));
       if (r.plan_id) badges.appendChild(el('span', { class: 'rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700', text: 'จากแผนชำระ' }));
+      if (r.debtor_id) badges.appendChild(el('a', { href: '#receivables', target: '_self', class: 'tx-wrap rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800', text: '🤝 ลูกหนี้: ' + (r.debtor_name || '') }));
       if (r.budget_id) badges.appendChild(el('span', { class: 'tx-wrap rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700', text: '🧳 ' + (r.budget_name || 'งบทริป') }));
       var actions = el('div', { class: 'mt-1 flex justify-end gap-1' });
       if (canEdit(r)) actions.appendChild(el('button', { type: 'button', class: 'btn btn-ghost', 'aria-label': 'แก้ไข ' + r.item_name, onclick: function () { openForm(r); } }, 'แก้ไข'));
@@ -963,14 +968,14 @@
       document.getElementById('tx-more').open = !!(r.description || r.note || r.external_ref);
       document.getElementById('tx-form-title').textContent = row ? 'แก้ไขรายการ' : 'บันทึกรายการ';
       saveNextBtn.hidden = !!row;
-      fillSelect(typeSelect, Object.keys(TYPES).map(function (k) { return [k, TYPES[k].label]; }), '');
+      fillSelect(typeSelect, Object.keys(TYPES).filter(function (k) { return !TYPES[k].system; }).map(function (k) { return [k, TYPES[k].label]; }), '');
       var activeOwners = state.masters.owners.filter(function (o) { return o.is_active || o.owner_id === r.owner_id; });
       var defaultOwner = r.owner_id || App.pref('lastOwner') || (activeOwners[0] && activeOwners[0].owner_id) || '';
       fillSelect(document.getElementById('tf-owner_id'), [['', '— เลือกเจ้าของ —']].concat(activeOwners.map(function (o) {
         return [o.owner_id, o.owner_name + (o.is_active ? '' : ' (ปิดใช้งาน)')];
       })), defaultOwner);
       var type = r.transaction_type || App.pref('lastType') || 'EXPENSE';
-      if (!TYPES[type]) type = 'EXPENSE';
+      if (!TYPES[type] || TYPES[type].system) type = 'EXPENSE';
       applyType(type, row || draft ? r : { from_account_id: App.pref('lastFrom:' + type) || '', to_account_id: App.pref('lastTo:' + type) || '' });
       document.getElementById('tf-amount').value = r.amount || '';
       document.getElementById('tf-transaction_date').value = r.transaction_date || App.todayIso();

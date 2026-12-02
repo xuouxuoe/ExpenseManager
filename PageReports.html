@@ -100,7 +100,7 @@
     var startDate = App.todayIso();
     var ICONS = { CASH: '💵', BANK: '🏦', E_WALLET: '📱', CREDIT_CARD: '💳', CASH_CARD: '🏧', LOAN: '📄' };
     var INCOME_TYPES = ['INCOME', 'REFUND'];
-    var EXPENSE_TYPES = ['EXPENSE', 'CREDIT_PURCHASE', 'INTEREST', 'FEE'];
+    var EXPENSE_TYPES = ['EXPENSE', 'CREDIT_PURCHASE', 'INTEREST', 'FEE', 'WRITE_OFF'];
     form.elements.namedItem('year').value = startDate.slice(0, 4);
     // แดชบอร์ดแสดงรายปีเท่านั้น (ผู้ใช้เลือก 2026-11-26) ส่วนรายเดือนดูที่แผนชำระ → รายเดือน
     var mode = 'year';
@@ -417,6 +417,14 @@
       var list = el('ul', { class: 'mt-3 divide-y divide-slate-100' });
       var emptyNote = empty('ยังไม่มีบัญชี');
       box.appendChild(strip);
+      // ลูกหนี้คงค้าง: แสดงแยก ไม่รวมในสินทรัพย์/ใช้ได้จริง (docs/receivables-plan.md)
+      var recv = data.receivables;
+      if (recv && recv.count) {
+        box.appendChild(el('a', { href: '#receivables', target: '_self', class: 'mt-2 flex items-center justify-between gap-3 rounded-xl bg-indigo-50 p-3 text-sm text-indigo-900 hover:bg-indigo-100' },
+          el('span', { class: 'min-w-0' }, el('span', { class: 'block font-medium', text: 'ลูกหนี้คงค้าง (แยกจากสินทรัพย์)' }),
+            el('span', { class: 'block text-xs text-indigo-700', text: recv.debtor_count + ' ผู้ยืม · ' + recv.count + ' รายการ · ดูลูกหนี้ ›' })),
+          el('span', { class: 'shrink-0 font-semibold', text: baht(recv.outstanding) })));
+      }
       box.appendChild(list);
       box.appendChild(emptyNote);
       function renderAccounts() {

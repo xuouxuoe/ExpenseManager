@@ -201,3 +201,24 @@ Config.HEADERS.BudgetReservations = ['budget_reservation_id', 'budget_id', 'rese
 Config.PRIMARY_KEYS.BudgetReservations = 'budget_reservation_id';
 Config.AUTO_CREATE_SHEETS.push('BudgetReservations');
 Config.ENUMS.BUDGET_RESERVATION_ACTION = ['RESERVE', 'RELEASE'];
+
+// ลูกหนี้ / เงินให้ยืม (อนุมัติ 2026-12-02, docs/receivables-plan.md): ชีตใหม่ + ต่อท้าย header Transactions
+Config.SHEETS.DEBTORS = 'Debtors';
+Config.SHEETS.RECEIVABLES = 'Receivables';
+Config.HEADERS.Debtors = ['debtor_id', 'debtor_name', 'is_active', 'note', 'created_at', 'updated_at'];
+Config.HEADERS.Receivables = ['receivable_id', 'lend_date', 'debtor_id', 'debtor_name', 'owner_id', 'owner_name', 'item_name', 'description',
+  'due_date', 'amount_lent', 'amount_collected', 'amount_written_off', 'outstanding_amount', 'receivable_status', 'is_overdue', 'settled_date',
+  'note', 'created_at', 'updated_at'];
+Config.HEADERS.Transactions = Config.HEADERS.Transactions.concat(['receivable_id', 'debtor_id', 'debtor_name']);
+Config.PRIMARY_KEYS.Debtors = 'debtor_id';
+Config.PRIMARY_KEYS.Receivables = 'receivable_id';
+Config.AUTO_CREATE_SHEETS.push('Debtors', 'Receivables');
+/** ประเภทธุรกรรมของลูกหนี้: บันทึกผ่านหน้าลูกหนี้เท่านั้น ไม่ใช่รายรับ/รายจ่าย (ยกเว้น WRITE_OFF รับรู้รายจ่ายหนี้สูญ) */
+Config.RECEIVABLE_TRANSACTION_TYPES = ['LEND', 'COLLECT', 'WRITE_OFF'];
+Config.ENUMS.TRANSACTION_TYPE = Config.ENUMS.TRANSACTION_TYPE.concat(Config.RECEIVABLE_TRANSACTION_TYPES);
+Config.ENUMS.RECEIVABLE_STATUS = ['OPEN', 'PARTIAL', 'SETTLED', 'WRITTEN_OFF', 'CANCELLED'];
+Config.NAME_PROJECTIONS.Transactions.push(['debtor_id', 'debtor_name', 'debtors']);
+Config.NAME_PROJECTIONS.Receivables = [
+  ['debtor_id', 'debtor_name', 'debtors'],
+  ['owner_id', 'owner_name', 'owners']
+];

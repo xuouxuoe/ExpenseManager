@@ -22,7 +22,7 @@ function doGet() {
 }
 
 /** ใช้ใน template เท่านั้น: รวมไฟล์ HTML ที่อนุญาต */
-var INCLUDABLE_FILES_ = ['Styles', 'Scripts', 'PageAccounts', 'PageBudgets', 'PageTransactions', 'PageInstallments', 'PageMonthly', 'PageReports', 'PageIntegrations', 'PageApiGuide', 'PageApprovals', 'PageConnectGuide', 'PageLineTemplates', 'AiHelpContent', 'AiHelp'];
+var INCLUDABLE_FILES_ = ['Styles', 'Scripts', 'PageAccounts', 'PageBudgets', 'PageTransactions', 'PageInstallments', 'PageMonthly', 'PageReceivables', 'PageReports', 'PageIntegrations', 'PageApiGuide', 'PageApprovals', 'PageConnectGuide', 'PageLineTemplates', 'AiHelpContent', 'AiHelp'];
 
 function include(name) {
   if (INCLUDABLE_FILES_.indexOf(name) < 0) throw new Error('include: ไม่อนุญาตไฟล์ ' + name);
@@ -215,7 +215,74 @@ function api_dashboard(filters) {
     out.budgets = Budgets.list(Number(Util.todayIso().slice(0, 7).replace('-', '')));
     // งบทริปที่ยังไม่จบ (การ์ดงบในหน้าภาพรวม)
     out.event_budgets = Budgets.eventOptions().filter(function (b) { return b.phase !== 'ENDED'; });
+    // ลูกหนี้คงค้าง (แสดงแยก ไม่รวมในสินทรัพย์/เงินใช้ได้จริง): คำนวณจาก Transactions ที่อ่านไว้แล้วในคำขอนี้
+    out.receivables = Receivables.outstandingFrom(Database.readAll('Transactions').rows);
     return out;
+  });
+}
+
+// ---------- ลูกหนี้ / เงินให้ยืม (docs/receivables-plan.md) ----------
+
+/** filters: { status: OUTSTANDING|OVERDUE|CLOSED|ALL, debtor_id, q }; options.includeMasters เมื่อเปิดหน้าครั้งแรก */
+function receivablePage_(filters, options) {
+  var out = Receivables.list(filters);
+  if (options && options.includeMasters) out.masters = MasterData.listAll({ includeInactive: true });
+  return out;
+}
+
+function api_receivablePage(filters, options) {
+  return handleApi_(function () { return receivablePage_(filters, options); });
+}
+
+function api_receivableHistory(receivableId) {
+  return handleApi_(function () { return Receivables.history(receivableId); });
+}
+
+/** ให้ยืมก้อนใหม่: input { debtor_id | debtor_name, owner_id, item_name, description, lend_date, due_date, amount, from_account_id, from_sub_account_id, note } */
+function api_createReceivable(input, idempotencyKey, filters) {
+  return handleApi_(function (actor) {
+    var result = Receivables.create(input, { idempotencyKey: idempotencyKey, actor: actor });
+    return { result: result, page: receivablePage_(filters) };
+  });
+}
+
+/** input { receivable_id, action: LEND|COLLECT|WRITE_OFF|INTEREST, amount, transaction_date, account_id, sub_account_id, category_id, note } */
+function api_receivableActivity(input, idempotencyKey, filters) {
+  return handleApi_(function (actor) {
+    var result = Receivables.record(input, { idempotencyKey: idempotencyKey, actor: actor });
+    return { result: result, page: receivablePage_(filters) };
+  });
+}
+
+function api_updateReceivable(input, idempotencyKey, filters) {
+  return handleApi_(function (actor) {
+    var result = Receivables.update(input, { idempotencyKey: idempotencyKey, actor: actor });
+    return { result: result, page: receivablePage_(filters) };
+  });
+}
+
+/** input { debtor_id?, debtor_name, note } */
+function api_saveDebtor(input, idempotencyKey, filters) {
+  return handleApi_(function (actor) {
+    var result = Receivables.saveDebtor(input, { idempotencyKey: idempotencyKey, actor: actor });
+    return { result: result, page: receivablePage_(filters) };
+  });
+}
+
+function api_setDebtorActive(debtorId, active, idempotencyKey, filters) {
+  return handleApi_(function (actor) {
+    var result = Receivables.setDebtorActive(debtorId, active, { idempotencyKey: idempotencyKey, actor: actor });
+    return { result: result, page: receivablePage_(filters) };
+  });
+}
+
+/** reverse ผ่านหน้าลูกหนี้: กลับรายการธุรกรรมที่เชื่อมลูกหนี้ แล้วคืนหน้าใหม่ */
+function api_reverseReceivableTransaction(transactionId, input, idempotencyKey, filters) {
+  return handleApi_(function (actor) {
+    var original = Database.readAll('Transactions').rows.filter(function (r) { return r.transaction_id === String(transactionId); })[0];
+    if (!original || Validation.isBlank(original.receivable_id)) throw Util.AppError('VALIDATION_RECEIVABLE', 'รายการนี้ไม่ใช่รายการลูกหนี้');
+    var row = Transactions.reverse(transactionId, input, { idempotencyKey: idempotencyKey, actor: actor });
+    return { result: { transaction_id: row.transaction_id, receivable_id: row.receivable_id }, page: receivablePage_(filters) };
   });
 }
 

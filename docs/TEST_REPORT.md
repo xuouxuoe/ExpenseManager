@@ -1,5 +1,12 @@
 # Test report
 
+## Receivables R1–R3 — 2026-12-02
+
+- `node --test tests/receivables.test.js` 11/11 PASS: ให้ยืม/รับคืนบางส่วน/ครบ/เกินยอด, ให้ยืมเพิ่ม, ดอกเบี้ยรับ, ตัดหนี้สูญ (ต้องมี note/หมวดรายจ่าย), overdue/aging/by_debtor, กลับรายการ (กลับ LEND ที่ติดลบถูกปฏิเสธ, CANCELLED), ฟอร์มทั่วไปบันทึก/แก้ไขไม่ได้, ไม่ทิ้งแถวเมื่อ validation ล้ม, idempotency + key เดิม payload ต่าง, ล้มเหลวกลางทางแล้ว retry, เปลี่ยนชื่อผู้ยืม refresh projection, Dashboard แยกจากสินทรัพย์
+- `npm test` 380/380 PASS (รวม schema 19 ชีต, AI help freshness, performance budget ไม่ต้องปรับ)
+- Browser preview (`npm run dev`): ให้ยืม 1,000 (เกินกำหนด 12 วัน), รับคืน 300 → คงค้าง 700, ประวัติ, กลับ LEND ถูกปฏิเสธพร้อมข้อความ, กลับรายการรับคืน → 1,000, การ์ด "ลูกหนี้คงค้าง" ในภาพรวม, ฟอร์มรายการไม่มี LEND แต่ตัวกรองมี, badge ลูกหนี้, mobile 375px ไม่มี horizontal scroll, ไม่มี console error
+- ยังไม่ได้ทดสอบ: Apps Script /dev จริง, Google Sheets Pivot จริง, การเขียนพร้อมกันจริง, ดาวน์โหลด CSV ใน iframe ของ Apps Script
+
 ## ISSUE-012 user check / ISSUE-013 — 2026-12-02
 
 ผู้ใช้ส่งข้อความเดิมบน /dev: ร่างได้ รายรับ 159.00 เข้ากรุงไทย หมวด/เจ้าของครบ ไม่มีบัญชีต้นทาง → ISSUE-012 PASS (USER_REPORTED, ยังไม่กดยืนยันตามข้อมูลที่ได้รับ). พบบรรทัดข้อความต้นฉบับซ้ำ (ISSUE-013): test ใหม่ FAIL ก่อนแก้, npm test 369/369 หลังแก้. clasp push แล้ว pull แยก 44/44 ตรงกับ 0150fcc. ผู้ใช้ส่งข้อความเดิมใน LINE แล้วแจ้ง "ไม่ซ้ำแล้ว" → ISSUE-013 PASS (USER_REPORTED; agent ไม่ได้เห็นการ์ดหรือ Sheet เอง)

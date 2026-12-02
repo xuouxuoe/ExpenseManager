@@ -1,5 +1,15 @@
 # Development log
 
+## 2026-12-02 — Receivables (ลูกหนี้ / เงินให้ยืม)
+
+- Status: TESTING (local)
+- เสนอแผน docs/receivables-plan.md → ผู้ใช้อนุมัติแบบ ก., หนี้สูญเป็นรายจ่าย, Dashboard แยก, R1–R3
+- งานเสร็จ: Backend (ReceivableService.gs, Ledger/Transactions rules, projection debtors, API ใน Code.gs), หน้า PageReceivables.html, การ์ด Dashboard, badge/ตัวกรองในหน้ารายการ, คู่มือ AI + build:help, เอกสาร schema/rules
+- ปัญหา/วิธีแก้: create ลูกหนี้เดิมเขียน Debtors/Receivables ก่อนตรวจบัญชี → เพิ่ม Transactions.check ตรวจก่อนเขียน; test aging ใช้ due_date ก่อน lend_date → แก้ fixture
+- ผลทดสอบ: npm test 380/380 PASS; browser preview desktop/mobile ผ่าน
+- คงเหลือ: commit/push/clasp push (รออนุญาต), ทดสอบ /dev ด้วย DB_TARGET=TEST, R4 LINE/AI และงวดรับคืน
+- ถัดไป: ผู้ใช้ตรวจและอนุญาต commit/push
+
 ## 2026-12-02 — Push request
 
 - Status: DONE (push 095a897 GitHub + Apps Script 44/44); งาน AI Help ยัง TESTING จนผู้ใช้ทดสอบบน /dev

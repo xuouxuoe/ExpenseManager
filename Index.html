@@ -36,6 +36,7 @@
             เพิ่มเติม <span class="nav-more-chevron" aria-hidden="true">▾</span>
           </button>
           <ul id="nav-more-panel" class="nav-more-panel" aria-label="เพิ่มเติม" hidden>
+            <li><a href="#receivables" target="_self" class="nav-more-link" data-nav="receivables">ลูกหนี้ / เงินให้ยืม</a></li>
             <li><a href="#integrations" target="_self" class="nav-more-link" data-nav="integrations">เชื่อมต่อภายนอก</a></li>
             <li><a href="#line-templates" target="_self" class="nav-more-link" data-nav="line-templates">แม่แบบ LINE</a></li>
             <li><a href="#connect-guide" target="_self" class="nav-more-link" data-nav="connect-guide">คู่มือเชื่อมต่อ</a></li>
@@ -60,6 +61,9 @@
       <div data-page="installments" hidden>
         <?!= include('PageInstallments'); ?>
         <?!= include('PageMonthly'); ?>
+      </div>
+      <div data-page="receivables" hidden>
+        <?!= include('PageReceivables'); ?>
       </div>
       <div data-page="reports" hidden>
         <?!= include('PageReports'); ?>

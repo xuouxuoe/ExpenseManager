@@ -1,5 +1,9 @@
 # Progress — authoritative current status
 
+## Receivables (ลูกหนี้ / เงินให้ยืม) R1–R3 — 2026-12-02
+
+Status: TESTING (local ผ่าน; ยังไม่ commit/push/clasp push และยังไม่ทดสอบบน Apps Script /dev). ผู้ใช้อนุมัติแบบ ก. (ชีต Debtors + Receivables, Transactions ต่อท้าย receivable_id/debtor_id/debtor_name, ประเภท LEND/COLLECT/WRITE_OFF), ตัดหนี้สูญรับรู้เป็นรายจ่าย, Dashboard แสดงลูกหนี้แยก, ขอบเขต R1–R3 บนเว็บ. npm test 380/380 PASS; browser preview desktop/mobile ผ่าน (ให้ยืม, รับคืน, ประวัติ, กลับรายการ, การ์ด Dashboard, ฟอร์มรายการไม่มีประเภทลูกหนี้, ไม่มี console error, ไม่มี horizontal scroll). ไฟล์: Config.gs, TransactionService.gs, ProjectionService.gs, ReceivableService.gs (ใหม่), Code.gs, Index.html, PageReceivables.html (ใหม่), PageTransactions.html, PageReports.html, docs/AI-USER-GUIDE.md + AiHelpContent.html (generated), AGENTS.md §7/§7.1/§7.3, docs/database-schema.md, docs/business-rules.md, docs/receivables-plan.md, tests/receivables.test.js (ใหม่), tests/database.test.js
+
 ## Merge ISSUE-012/013 เข้า main — 2026-12-02
 
 ผู้ใช้สั่ง merge + git push: fetch แล้ว origin/main (94d2274) เป็น ancestor และ main ในเครื่องไม่มี commit แยก → fast-forward main 94d2274→b4ac569 (+commit นี้) แล้ว git push origin main โดยไม่ force. Apps Script /dev = 0150fcc (โค้ดเดียวกัน). branch fix/line-income-from-account-v2 ยังอยู่; fix/line-income-from-account (8c8199d, ฐานเก่า ไม่ได้ push) ยังไม่ลบ รออนุญาต

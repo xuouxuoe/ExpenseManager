@@ -9,7 +9,9 @@ var Projection = (function () {
     owners: { sheet: 'Owners', id: 'owner_id', name: 'owner_name' },
     categories: { sheet: 'Categories', id: 'category_id', name: 'category_name', type: 'category_type' },
     // งบใช้จ่าย (ชื่องบใน Transactions.budget_name): โหลดเมื่อจำเป็นเท่านั้น เพื่อไม่เพิ่มการอ่านชีตในเส้นทางบันทึกปกติ
-    budgets: { sheet: 'Budgets', id: 'budget_id', name: 'budget_name', lazy: true }
+    budgets: { sheet: 'Budgets', id: 'budget_id', name: 'budget_name', lazy: true },
+    // ลูกหนี้ (docs/receivables-plan.md): โหลดเมื่อมี debtor_id เท่านั้น
+    debtors: { sheet: 'Debtors', id: 'debtor_id', name: 'debtor_name', lazy: true }
   };
 
   function loadSource(key, displayNames) {
@@ -151,6 +153,7 @@ var Projection = (function () {
     // งบใช้จ่าย: ชีตอาจยังไม่ถูกสร้าง (สร้างเมื่อบันทึกงบครั้งแรก) จึงอ่านเป็นตารางว่าง
     refreshNames('Budgets', Database.readAll('Budgets'));
     refreshNames('BudgetCategories', Database.readAll('BudgetCategories'));
+    refreshNames('Receivables', Database.readAll('Receivables'));
 
     return report;
   }

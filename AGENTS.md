@@ -218,6 +218,8 @@
 | BudgetReservations | หนึ่งเหตุการณ์กัน/ปลดเงินให้งบทริป (อนุมัติ 2026-11-28; แยกจาก Reservations ของแผนชำระ) |
 | ApiClients | หนึ่งผู้เรียก Integration API เช่น LINE OA / สคริปต์ (อนุมัติ 2026-11-27; เก็บเฉพาะ hash ของ key) |
 | ApiDrafts | หนึ่งร่างรายการจาก Integration API ที่รอผู้ใช้ยืนยัน (อนุมัติ 2026-11-27; เก็บเฉพาะ hash ของ confirm token) |
+| Debtors | หนึ่งผู้ยืม (ลูกหนี้; อนุมัติ 2026-12-02 — ไม่เก็บเลขบัตร/เบอร์/เลขบัญชี) |
+| Receivables | หนึ่งก้อนเงินให้ยืม (อนุมัติ 2026-12-02; ยอดคำนวณจาก Transactions LEND/COLLECT/WRITE_OFF ดู docs/receivables-plan.md) |
 | Pivot_Saving / Pivot_Payment / Pivot_Transactions | รายงาน |
 
 ### 7.1 Canonical headers (เรียงตามลำดับ) — อนุมัติแล้ว 2026-11-25
@@ -227,7 +229,7 @@ SubAccounts: sub_account_id, sub_account_name, account_id, is_active, created_at
 Accounts: account_id, account_name, account_type, account_subtype, owner_id, institution, opening_balance, opening_date, credit_limit, statement_day, due_day, is_active, note, created_at, updated_at
 Owners: owner_id, owner_name, is_active, created_at, updated_at
 Categories: category_id, category_name, category_type, icon, color, is_active, created_at, updated_at
-Transactions: transaction_id, transaction_date, transaction_type, from_account_id, from_account_name, to_account_id, to_account_name, owner_id, owner_name, category_id, category_name, item_name, description, amount, plan_id, external_ref, source, reversal_of, note, created_at, updated_at, from_sub_account_id, from_sub_account_name, to_sub_account_id, to_sub_account_name, budget_id, budget_name
+Transactions: transaction_id, transaction_date, transaction_type, from_account_id, from_account_name, to_account_id, to_account_name, owner_id, owner_name, category_id, category_name, item_name, description, amount, plan_id, external_ref, source, reversal_of, note, created_at, updated_at, from_sub_account_id, from_sub_account_name, to_sub_account_id, to_sub_account_name, budget_id, budget_name, receivable_id, debtor_id, debtor_name
 PaymentPlans: plan_id, purchase_date, plan_type, account_id, account_name, owner_id, owner_name, category_id, category_name, item_name, description, principal_amount, interest_amount, fee_amount, total_amount, installment_count, first_saving_month, first_payment_month, due_day, external_ref, plan_status, note, created_at, updated_at, sub_account_id, sub_account_name
 PaymentSchedules: schedule_id, plan_id, purchase_date, plan_type, account_id, account_name, owner_id, owner_name, category_id, category_name, item_name, description, installment_no, installment_count, saving_month, payment_month, due_date, amount_due, amount_saved, amount_reserved, amount_paid, remaining_to_save, remaining_to_pay, saving_status, payment_status, is_overdue, is_cancelled, is_month_different, saving_year, saving_month_no, payment_year, payment_month_no, remaining_installments, saving_completed_date, paid_date, note, created_at, updated_at, sub_account_id, sub_account_name
 Reservations: reservation_id, reservation_date, schedule_id, account_id, action_type, amount, transaction_id, note, created_at
@@ -240,6 +242,8 @@ BudgetCategories: budget_category_id, budget_id, category_id, category_name, cre
 BudgetReservations: budget_reservation_id, budget_id, reservation_date, account_id, action_type, amount, note, created_at
 ApiClients: client_id, client_name, actor_id, key_hash, scopes, allowed_channel_user_ids, default_account_id, default_owner_id, is_active, created_at, updated_at
 ApiDrafts: draft_id, client_id, actor_id, channel_user_id, draft_status, draft_json, confirm_token_hash, transaction_id, error_code, expires_at, created_at, updated_at
+Debtors: debtor_id, debtor_name, is_active, note, created_at, updated_at
+Receivables: receivable_id, lend_date, debtor_id, debtor_name, owner_id, owner_name, item_name, description, due_date, amount_lent, amount_collected, amount_written_off, outstanding_amount, receivable_status, is_overdue, settled_date, note, created_at, updated_at
 ```
 
 รายละเอียด type, ความหมาย และ Kind ของทุกคอลัมน์อยู่ใน docs/database-schema.md ซึ่งต้องตรงกับรายการนี้เสมอ
@@ -297,6 +301,9 @@ PaymentPlans และ PaymentSchedules มีชุดคอลัมน์เ�
 | INTEREST / FEE | รับรู้ค่าใช้จ่ายเมื่อเกิดจริง เพิ่มหนี้หรือลดสินทรัพย์ตามกรณี |
 | REFUND | กลับผลของรายการต้นฉบับตามบัญชีจริง |
 | ADJUSTMENT | ปรับยอดโดยมีเหตุผลและ audit; ไม่ถือเป็นรายรับรายจ่ายโดยปริยาย |
+| LEND | ให้ผู้อื่นยืม: ลดสินทรัพย์ เพิ่มลูกหนี้ ไม่ใช่รายจ่าย (บันทึกผ่านหน้าลูกหนี้เท่านั้น) |
+| COLLECT | รับคืนเงินต้นจากลูกหนี้: เพิ่มสินทรัพย์ ลดลูกหนี้ ไม่ใช่รายรับ |
+| WRITE_OFF | ตัดหนี้สูญ: ลดลูกหนี้และรับรู้รายจ่ายหมวดที่เลือก ไม่มีเงินเคลื่อนไหว |
 
 - amount เป็นบวก; backend กำหนดทิศทางตามประเภทและบัญชี; opening_balance ของสินทรัพย์และหนี้แสดงเป็นยอดบวกตามประเภท; ห้ามใช้ credit_limit เป็นเงินที่ใช้ได้
 - แผนผ่อนจากการซื้อจริงเชื่อม CREDIT_PURCHASE เพียงครั้งเดียว; แผนรายจ่ายอนาคตไม่สร้างรายจ่ายจนเกิดจริง; ดอกเบี้ย/ค่าธรรมเนียมตามแผนไม่รับรู้ซ้ำเมื่อเกิดจริง

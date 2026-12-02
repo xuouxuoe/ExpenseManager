@@ -47,6 +47,10 @@ var Ledger = (function () {
         out.expenseSatang = -a;
         break;
       case 'ADJUSTMENT': move(tx.from_account_id, -a); move(tx.to_account_id, a); break;
+      // ลูกหนี้ (docs/receivables-plan.md): ให้ยืม/รับคืนย้ายเงินจริงแต่ไม่ใช่รายรับรายจ่าย; ตัดหนี้สูญรับรู้รายจ่าย ไม่มีเงินเคลื่อนไหว
+      case 'LEND': move(tx.from_account_id, -a); break;
+      case 'COLLECT': move(tx.to_account_id, a); break;
+      case 'WRITE_OFF': out.expenseSatang = a; break;
       default: throw Util.AppError('VALIDATION_ENUM', 'ประเภทธุรกรรมไม่ถูกต้อง', { field: 'transaction_type' });
     }
     out.incomeSatang *= sign;
@@ -97,7 +101,11 @@ var Transactions = (function () {
     INTEREST: { from: ANY, to: null, category: 'EXPENSE' },
     FEE: { from: ANY, to: null, category: 'EXPENSE' },
     REFUND: { from: null, to: ANY, category: 'EXPENSE' },
-    ADJUSTMENT: { from: 'OPTIONAL', to: 'OPTIONAL', category: null, exactlyOneAccount: true, noteRequired: true }
+    ADJUSTMENT: { from: 'OPTIONAL', to: 'OPTIONAL', category: null, exactlyOneAccount: true, noteRequired: true },
+    // บันทึกผ่าน Receivables เท่านั้น (options.receivable)
+    LEND: { from: ASSET_ONLY, to: null, category: null, receivable: true },
+    COLLECT: { from: null, to: ASSET_ONLY, category: null, receivable: true },
+    WRITE_OFF: { from: null, to: null, category: 'EXPENSE', receivable: true, noteRequired: true }
   };
 
   function fail(code, field, message, extra) {
@@ -165,6 +173,9 @@ var Transactions = (function () {
     if (!owner.isActive && ownerId !== cur.owner_id) throw fail('FK_INACTIVE', 'owner_id', 'เจ้าของที่เลือกถูกปิดใช้งานแล้ว');
 
     var budgetId = validateBudget(input, type, ownerId, masters, cur, options);
+    var link = options && options.receivable;
+    if (rule.receivable && !link) throw fail('RULE', 'transaction_type', 'การให้ยืม รับคืน และตัดหนี้สูญ บันทึกได้จากหน้าลูกหนี้เท่านั้น');
+    if (link && !rule.receivable && type !== 'INCOME') throw fail('RULE', 'transaction_type', 'ประเภทนี้เชื่อมกับลูกหนี้ไม่ได้');
     var note = Validation.requireText(input.note, 'note', { max: Config.TEXT_LIMITS.NOTE, multiline: true, required: !!rule.noteRequired });
     var source = Validation.isBlank(input.source) ? (cur.source || 'MANUAL') : Validation.requireEnum(input.source, CLIENT_SOURCES, 'source');
 
@@ -183,7 +194,9 @@ var Transactions = (function () {
       external_ref: Validation.requireText(input.external_ref, 'external_ref', { max: Config.TEXT_LIMITS.EXTERNAL_REF }),
       source: source,
       note: note,
-      budget_id: budgetId
+      budget_id: budgetId,
+      receivable_id: link ? link.receivable_id : '',
+      debtor_id: link ? link.debtor_id : ''
     };
   }
 
@@ -248,6 +261,7 @@ var Transactions = (function () {
     if (!Validation.isBlank(row.reversal_of)) throw fail('RULE', 'transaction_id', 'รายการกลับรายการแก้ไขไม่ได้');
     if (reversedIds(rows)[row.transaction_id]) throw fail('RULE', 'transaction_id', 'รายการนี้ถูกกลับรายการแล้ว แก้ไขไม่ได้');
     if (!Validation.isBlank(row.plan_id)) throw fail('RULE', 'transaction_id', 'รายการที่เชื่อมกับแผนชำระต้องแก้ไขผ่านแผนชำระ');
+    if (!Validation.isBlank(row.receivable_id)) throw fail('RULE', 'transaction_id', 'รายการลูกหนี้แก้ไขไม่ได้ ให้ใช้การกลับรายการแทน');
     var allocated = Database.readAll('PaymentAllocations').rows.some(function (a) { return a.transaction_id === row.transaction_id; });
     if (allocated) throw fail('RULE', 'transaction_id', 'รายการนี้ถูกจัดสรรให้งวดชำระแล้ว ให้ใช้การกลับรายการแทน');
   }
@@ -278,7 +292,7 @@ var Transactions = (function () {
       var same = ctx.replay && !existing.reversal_of && !existing.plan_id &&
         Validation.toSatang(existing.amount, 'amount') === Validation.toSatang(input.amount, 'amount');
       ['transaction_type', 'transaction_date', 'from_account_id', 'to_account_id', 'from_sub_account_id', 'to_sub_account_id',
-        'owner_id', 'category_id', 'item_name', 'description', 'note', 'budget_id', 'external_ref'].forEach(function (field) {
+        'owner_id', 'category_id', 'item_name', 'description', 'note', 'budget_id', 'external_ref', 'receivable_id'].forEach(function (field) {
         if (input[field] === undefined) return;
         function normalized(v) { return String(v === null || v === undefined ? '' : v).trim().replace(/\r\n?/g, '\n'); }
         if (normalized(existing[field]) !== normalized(input[field])) same = false;
@@ -344,13 +358,17 @@ var Transactions = (function () {
       var newId = ctx.id(SHEET, 'reversal');
       var rows = Database.readAll(SHEET).rows;
       var existing = rows.filter(function (r) { return r.transaction_id === newId; })[0];
-      if (existing) return existing;
+      if (existing) {
+        if (!Validation.isBlank(existing.receivable_id)) Receivables.refreshDerived([existing.receivable_id], ctx.now);
+        return existing;
+      }
       var original = findById(rows, id);
       if (!Validation.isBlank(original.reversal_of)) throw fail('RULE', 'transaction_id', 'รายการกลับรายการกลับซ้ำไม่ได้');
       if (reversedIds(rows)[original.transaction_id]) throw fail('RULE', 'transaction_id', 'รายการนี้ถูกกลับรายการแล้ว');
       if (!Validation.isBlank(original.plan_id)) {
         throw fail('RULE', 'transaction_id', 'รายการนี้เชื่อมกับแผนชำระ ต้องจัดการผ่านแผนชำระ');
       }
+      if (!Validation.isBlank(original.receivable_id)) Receivables.assertReversible(original, rows);
       var reason = Validation.requireText(input && input.reason, 'reason', { required: true, max: Config.TEXT_LIMITS.NOTE, multiline: true });
       var date = Validation.isBlank(input && input.transaction_date) ? Util.todayIso() : Validation.requireDate(input.transaction_date, 'transaction_date');
       if (date < original.transaction_date) throw fail('RULE', 'transaction_date', 'วันที่กลับรายการต้องไม่ก่อนวันที่ของรายการต้นฉบับ');
@@ -367,6 +385,7 @@ var Transactions = (function () {
       });
       Projection.apply(SHEET, reversal, Projection.loadMasters());
       Database.appendRowsIfAbsent(SHEET, [reversal]);
+      if (!Validation.isBlank(original.receivable_id)) Receivables.refreshDerived([original.receivable_id], ctx.now);
       return findById(Database.readAll(SHEET).rows, newId);
     }).result;
   }
@@ -386,6 +405,7 @@ var Transactions = (function () {
     var ownerId = Validation.requireId(f.owner_id, 'owner_id', { required: false });
     var categoryId = Validation.requireId(f.category_id, 'category_id', { required: false });
     var budgetId = Validation.requireId(f.budget_id, 'budget_id', { required: false });
+    var receivableId = Validation.requireId(f.receivable_id, 'receivable_id', { required: false });
     var q = normalize(Validation.requireText(f.q, 'q', { max: 100 }));
     // sort: DATE (ค่าเริ่มต้น: วันที่ทำรายการ) | CREATED (เวลาที่บันทึก ล่าสุดก่อน — เห็นรายการจาก LINE/สลิปที่วันที่ย้อนหลัง)
     var sort = Validation.requireEnum(Validation.isBlank(f.sort) ? 'DATE' : f.sort, ['DATE', 'CREATED'], 'sort');
@@ -405,8 +425,9 @@ var Transactions = (function () {
       if (ownerId && r.owner_id !== ownerId) return false;
       if (categoryId && r.category_id !== categoryId) return false;
       if (budgetId && r.budget_id !== budgetId) return false;
+      if (receivableId && r.receivable_id !== receivableId) return false;
       if (q) {
-        var hay = normalize([r.item_name, r.description, r.note, r.from_account_name, r.to_account_name, r.category_name, r.owner_name, r.external_ref, r.budget_name].join(' '));
+        var hay = normalize([r.item_name, r.description, r.note, r.from_account_name, r.to_account_name, r.category_name, r.owner_name, r.external_ref, r.budget_name, r.debtor_name].join(' '));
         if (hay.indexOf(q) < 0) return false;
       }
       return true;
@@ -500,7 +521,7 @@ var Transactions = (function () {
     rows.forEach(function (r) {
       if (!Validation.isBlank(r.reversal_of) || reversed[r.transaction_id]) return;
       if (r.transaction_date < since || r.transaction_date > today) return;
-      if (r.transaction_type === 'ADJUSTMENT') return;
+      if (r.transaction_type === 'ADJUSTMENT' || !Validation.isBlank(r.receivable_id)) return;
       if (!activeAccount(r.from_account_id) || !activeAccount(r.to_account_id) || !activeCategory(r.category_id) || !activeOwner(r.owner_id)) return;
       if ((r.from_sub_account_id && (!masters.subAccounts[r.from_sub_account_id] || !masters.subAccounts[r.from_sub_account_id].isActive)) ||
           (r.to_sub_account_id && (!masters.subAccounts[r.to_sub_account_id] || !masters.subAccounts[r.to_sub_account_id].isActive))) return;
@@ -570,6 +591,8 @@ var Transactions = (function () {
     list: list,
     accountBalances: accountBalances,
     accountSummary: accountSummary,
-    suggestions: suggestions
+    suggestions: suggestions,
+    /** ตรวจ input โดยไม่เขียน (ใช้ก่อนเขียนชีตอื่นใน Operation เดียวกัน เช่น ลูกหนี้) */
+    check: function (input, options) { return validate(stripControl(input), Projection.loadMasters(), null, options); }
   };
 })();

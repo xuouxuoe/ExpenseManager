@@ -1,0 +1,707 @@
+<section id="rc-root" aria-labelledby="rc-title">
+  <div class="flex flex-wrap items-end justify-between gap-2">
+    <div>
+      <h1 id="rc-title" class="text-xl font-semibold">ลูกหนี้ / เงินให้ยืม</h1>
+      <p class="text-sm text-slate-500">บันทึกเงินที่ให้ผู้อื่นยืม การรับคืน และยอดค้าง — ไม่นับเป็นรายรับรายจ่าย และไม่รวมในเงินที่ใช้ได้จริง</p>
+    </div>
+    <div class="flex flex-wrap items-end gap-2">
+      <button type="button" id="rc-csv" class="btn btn-secondary">ดาวน์โหลด CSV</button>
+      <button type="button" id="rc-debtors-btn" class="btn btn-secondary">ผู้ยืม</button>
+      <button type="button" id="rc-add" class="btn btn-primary"><span aria-hidden="true">+</span>ให้ยืม</button>
+    </div>
+  </div>
+
+  <div id="rc-summary" class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-live="polite"></div>
+  <div id="rc-aging" class="mt-3"></div>
+
+  <form id="rc-filters" class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" role="search" aria-label="กรองลูกหนี้" onsubmit="return false">
+    <label class="block"><span class="field-label">สถานะ</span>
+      <select id="rc-f-status" class="field-input">
+        <option value="OUTSTANDING">ยังค้างอยู่</option>
+        <option value="OVERDUE">เกินกำหนด</option>
+        <option value="CLOSED">ปิดแล้ว</option>
+        <option value="ALL">ทั้งหมด</option>
+      </select></label>
+    <label class="block"><span class="field-label">ผู้ยืม</span><select id="rc-f-debtor" class="field-input"></select></label>
+    <label class="col-span-2 block"><span class="field-label">ค้นหา</span>
+      <input id="rc-f-q" type="search" class="field-input" maxlength="100" placeholder="ชื่อผู้ยืม รายการ หมายเหตุ"></label>
+  </form>
+
+  <div id="rc-list" class="mt-3" aria-live="polite"></div>
+</section>
+
+<!-- ให้ยืมก้อนใหม่ -->
+<dialog id="rc-lend-dialog" class="w-[min(32rem,calc(100vw-1.5rem))] rounded-2xl p-0 shadow-xl" aria-labelledby="rc-lend-title">
+  <form id="rc-lend-form" novalidate class="flex max-h-[88vh] flex-col">
+    <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+      <h2 id="rc-lend-title" class="text-base font-semibold">ให้ยืมเงิน</h2>
+      <button type="button" class="btn btn-ghost" data-close="rc-lend-dialog" aria-label="ปิดหน้าต่าง">✕</button>
+    </div>
+    <div class="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+      <label class="block"><span class="field-label">ผู้ยืม *</span>
+        <input name="debtor_name" class="field-input" maxlength="100" required list="rc-debtor-options" autocomplete="off"
+          placeholder="พิมพ์ชื่อ หรือเลือกจากรายการ" aria-describedby="rc-lend-debtor-help"></label>
+      <datalist id="rc-debtor-options"></datalist>
+      <p id="rc-lend-debtor-help" class="field-hint">ชื่อใหม่จะเพิ่มเป็นผู้ยืมให้อัตโนมัติ · ห้ามใส่เลขบัตร/เลขบัญชี/เบอร์โทร</p>
+      <label class="block"><span class="field-label">ชื่อรายการ *</span>
+        <input name="item_name" class="field-input" maxlength="200" required placeholder="เช่น ยืมค่าเทอม"></label>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="block"><span class="field-label">จำนวนเงิน (บาท) *</span>
+          <input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" class="field-input" required></label>
+        <label class="block"><span class="field-label">วันที่ให้ยืม *</span><input name="lend_date" type="date" class="field-input" required></label>
+        <label class="block"><span class="field-label">จ่ายจากบัญชี *</span><select name="from_account_id" class="field-input" required></select></label>
+        <label class="block"><span class="field-label">บัญชีย่อย</span><select name="from_sub_account_id" class="field-input"></select></label>
+        <label class="block"><span class="field-label">เจ้าของเงิน *</span><select name="owner_id" class="field-input" required></select></label>
+        <label class="block"><span class="field-label">วันนัดคืน</span><input name="due_date" type="date" class="field-input"></label>
+      </div>
+      <label class="block"><span class="field-label">รายละเอียด</span><textarea name="description" rows="2" maxlength="1000" class="field-input"></textarea></label>
+      <label class="block"><span class="field-label">หมายเหตุ</span><textarea name="note" rows="2" maxlength="1000" class="field-input"></textarea></label>
+      <p class="rounded-xl bg-indigo-50 px-3 py-2 text-sm text-indigo-800">เงินในบัญชีจะลดลงตามยอดที่ให้ยืม แต่ไม่นับเป็นรายจ่าย</p>
+      <p id="rc-lend-error" role="alert" class="text-sm text-rose-700 empty:hidden"></p>
+    </div>
+    <div class="flex justify-end gap-2 border-t border-slate-200 px-5 py-3">
+      <button type="button" class="btn btn-secondary" data-close="rc-lend-dialog">ยกเลิก</button>
+      <button type="submit" id="rc-lend-save" class="btn btn-primary">บันทึก</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- รับคืน / ให้ยืมเพิ่ม / ดอกเบี้ยรับ / ตัดหนี้สูญ -->
+<dialog id="rc-act-dialog" class="w-[min(28rem,calc(100vw-1.5rem))] rounded-2xl p-0 shadow-xl" aria-labelledby="rc-act-title">
+  <form id="rc-act-form" novalidate class="flex max-h-[88vh] flex-col">
+    <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+      <h2 id="rc-act-title" class="text-base font-semibold">รับคืน</h2>
+      <button type="button" class="btn btn-ghost" data-close="rc-act-dialog" aria-label="ปิดหน้าต่าง">✕</button>
+    </div>
+    <div class="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+      <p id="rc-act-summary" class="rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-700"></p>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="block"><span class="field-label">จำนวนเงิน (บาท) *</span>
+          <input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" class="field-input" required></label>
+        <label class="block"><span class="field-label">วันที่ *</span><input name="transaction_date" type="date" class="field-input" required></label>
+        <label class="block" id="rc-act-account-wrap"><span class="field-label" id="rc-act-account-label">รับเข้าบัญชี *</span>
+          <select name="account_id" class="field-input" aria-labelledby="rc-act-account-label"></select></label>
+        <label class="block" id="rc-act-sub-wrap"><span class="field-label">บัญชีย่อย</span><select name="sub_account_id" class="field-input"></select></label>
+        <label class="col-span-2 block" id="rc-act-category-wrap"><span class="field-label" id="rc-act-category-label">หมวดหมู่ *</span>
+          <select name="category_id" class="field-input" aria-labelledby="rc-act-category-label"></select></label>
+      </div>
+      <label class="block"><span class="field-label" id="rc-act-note-label">หมายเหตุ</span>
+        <textarea name="note" rows="2" maxlength="1000" class="field-input" aria-labelledby="rc-act-note-label"></textarea></label>
+      <p id="rc-act-hint" class="rounded-xl bg-indigo-50 px-3 py-2 text-sm text-indigo-800"></p>
+      <p id="rc-act-error" role="alert" class="text-sm text-rose-700 empty:hidden"></p>
+    </div>
+    <div class="flex justify-end gap-2 border-t border-slate-200 px-5 py-3">
+      <button type="button" class="btn btn-secondary" data-close="rc-act-dialog">ยกเลิก</button>
+      <button type="submit" id="rc-act-save" class="btn btn-primary">บันทึก</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- แก้ข้อมูลลูกหนี้ (ไม่กระทบยอด) -->
+<dialog id="rc-edit-dialog" class="w-[min(28rem,calc(100vw-1.5rem))] rounded-2xl p-0 shadow-xl" aria-labelledby="rc-edit-title">
+  <form id="rc-edit-form" novalidate class="flex max-h-[88vh] flex-col">
+    <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+      <h2 id="rc-edit-title" class="text-base font-semibold">แก้ข้อมูลลูกหนี้</h2>
+      <button type="button" class="btn btn-ghost" data-close="rc-edit-dialog" aria-label="ปิดหน้าต่าง">✕</button>
+    </div>
+    <div class="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+      <label class="block"><span class="field-label">ชื่อรายการ *</span><input name="item_name" class="field-input" maxlength="200" required></label>
+      <label class="block"><span class="field-label">วันนัดคืน</span><input name="due_date" type="date" class="field-input"></label>
+      <label class="block"><span class="field-label">รายละเอียด</span><textarea name="description" rows="2" maxlength="1000" class="field-input"></textarea></label>
+      <label class="block"><span class="field-label">หมายเหตุ</span><textarea name="note" rows="2" maxlength="1000" class="field-input"></textarea></label>
+      <p class="field-hint">แก้ยอดเงินไม่ได้ ถ้าบันทึกยอดผิดให้เปิด “ประวัติ” แล้วกลับรายการนั้น</p>
+      <p id="rc-edit-error" role="alert" class="text-sm text-rose-700 empty:hidden"></p>
+    </div>
+    <div class="flex justify-end gap-2 border-t border-slate-200 px-5 py-3">
+      <button type="button" class="btn btn-secondary" data-close="rc-edit-dialog">ยกเลิก</button>
+      <button type="submit" id="rc-edit-save" class="btn btn-primary">บันทึก</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ประวัติ + กลับรายการ -->
+<dialog id="rc-history-dialog" class="w-[min(34rem,calc(100vw-1.5rem))] rounded-2xl p-0 shadow-xl" aria-labelledby="rc-history-title">
+  <div class="flex max-h-[88vh] flex-col">
+    <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+      <h2 id="rc-history-title" class="text-base font-semibold">ประวัติลูกหนี้</h2>
+      <button type="button" class="btn btn-ghost" data-close="rc-history-dialog" aria-label="ปิดหน้าต่าง">✕</button>
+    </div>
+    <div id="rc-history-body" class="flex-1 space-y-3 overflow-y-auto px-5 py-4" aria-live="polite"></div>
+  </div>
+</dialog>
+
+<!-- ผู้ยืม -->
+<dialog id="rc-debtors-dialog" class="w-[min(30rem,calc(100vw-1.5rem))] rounded-2xl p-0 shadow-xl" aria-labelledby="rc-debtors-title">
+  <div class="flex max-h-[88vh] flex-col">
+    <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+      <h2 id="rc-debtors-title" class="text-base font-semibold">ผู้ยืม</h2>
+      <button type="button" class="btn btn-ghost" data-close="rc-debtors-dialog" aria-label="ปิดหน้าต่าง">✕</button>
+    </div>
+    <div class="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+      <form id="rc-debtor-form" novalidate class="flex items-end gap-2">
+        <label class="block flex-1"><span class="field-label" id="rc-debtor-form-label">เพิ่มผู้ยืม</span>
+          <input name="debtor_name" class="field-input" maxlength="100" required aria-labelledby="rc-debtor-form-label"></label>
+        <button type="submit" id="rc-debtor-save" class="btn btn-primary">บันทึก</button>
+        <button type="button" id="rc-debtor-cancel" class="btn btn-secondary" hidden>ยกเลิกแก้ไข</button>
+      </form>
+      <p id="rc-debtor-error" role="alert" class="text-sm text-rose-700 empty:hidden"></p>
+      <ul id="rc-debtor-list" class="divide-y divide-slate-100"></ul>
+      <p class="field-hint">เปลี่ยนชื่อแล้วชื่อในรายการเดิมทุกแถวเปลี่ยนตาม · ปิดใช้งานแล้วให้ยืมก้อนใหม่ไม่ได้ แต่ยังรับคืนก้อนเดิมได้</p>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  (function () {
+    var el = App.el;
+    var money = App.formatMoney;
+    var ASSET = ['CASH', 'BANK', 'E_WALLET'];
+    var STATUS = {
+      OPEN: { label: 'ยังไม่รับคืน', cls: 'bg-amber-50 text-amber-800' },
+      PARTIAL: { label: 'รับคืนบางส่วน', cls: 'bg-sky-50 text-sky-800' },
+      SETTLED: { label: 'รับคืนครบ', cls: 'bg-emerald-50 text-emerald-700' },
+      WRITTEN_OFF: { label: 'ตัดหนี้สูญ', cls: 'bg-slate-100 text-slate-700' },
+      CANCELLED: { label: 'ยกเลิก', cls: 'bg-slate-100 text-slate-500' }
+    };
+    var AGING = [['NOT_DUE', 'ยังไม่ถึงกำหนด/ไม่ระบุ'], ['D1_30', 'เกิน 1–30 วัน'], ['D31_90', 'เกิน 31–90 วัน'], ['D90_PLUS', 'เกิน 90 วัน']];
+    var TX_LABELS = { LEND: 'ให้ยืม', COLLECT: 'รับคืน', WRITE_OFF: 'ตัดหนี้สูญ', INCOME: 'ดอกเบี้ยรับ' };
+    var ACTIONS = {
+      COLLECT: { title: 'รับคืนเงิน', account: 'รับเข้าบัญชี *', category: null, hint: 'เงินเข้าบัญชีและยอดค้างลดลง ไม่นับเป็นรายรับ · รับเกินยอดค้างไม่ได้ (ส่วนเกินบันทึกเป็นดอกเบี้ยรับ)', fillOutstanding: true },
+      LEND: { title: 'ให้ยืมเพิ่ม', account: 'จ่ายจากบัญชี *', category: null, hint: 'เพิ่มยอดในก้อนเดิม เงินในบัญชีลดลง ไม่นับเป็นรายจ่าย' },
+      INTEREST: { title: 'ดอกเบี้ยรับ', account: 'รับเข้าบัญชี *', category: 'INCOME', hint: 'บันทึกเป็นรายรับ และไม่ลดยอดค้าง' },
+      WRITE_OFF: { title: 'ตัดหนี้สูญ / ยกหนี้', account: null, category: 'EXPENSE', noteRequired: true, fillOutstanding: true,
+        hint: 'ลดยอดค้างโดยไม่มีเงินเข้า และบันทึกเป็นรายจ่ายในหมวดที่เลือก (เช่น หนี้สูญ) · ต้องระบุเหตุผล' }
+    };
+
+    var state = { loaded: false, loading: false, data: null, masters: null, filters: { status: 'OUTSTANDING', debtor_id: '', q: '' },
+      seq: 0, current: null, action: null, editingDebtor: null };
+    var submitLend = App.createSubmitter();
+    var submitAct = App.createSubmitter();
+    var submitEdit = App.createSubmitter();
+    var submitDebtor = App.createSubmitter();
+    var submitReverse = App.createSubmitter();
+
+    function $(id) { return document.getElementById(id); }
+    function fillSelect(select, options, value) {
+      select.textContent = '';
+      options.forEach(function (o) { select.appendChild(el('option', { value: o[0], text: o[1] })); });
+      if (value !== undefined) select.value = value;
+    }
+    function errorText(err) { return (err && err.message) || 'เกิดข้อผิดพลาด กรุณาลองใหม่'; }
+    function filtersForApi() { return { status: state.filters.status, debtor_id: state.filters.debtor_id, q: state.filters.q }; }
+
+    // ---------- โหลด ----------
+
+    function load() {
+      var seq = ++state.seq;
+      state.loading = true;
+      if (!state.data) renderLoading();
+      App.call('api_receivablePage', filtersForApi(), { includeMasters: !state.masters }).then(function (data) {
+        if (seq !== state.seq) return;
+        applyPage(data);
+      }, function (err) {
+        if (seq !== state.seq) return;
+        state.loading = false;
+        renderError(errorText(err));
+      });
+    }
+
+    function applyPage(data) {
+      if (!data) { load(); return; }
+      if (data.masters) state.masters = data.masters;
+      state.data = data;
+      state.loading = false;
+      state.loaded = true;
+      render();
+    }
+
+    function renderLoading() {
+      var box = $('rc-list');
+      box.textContent = '';
+      box.appendChild(el('p', { class: 'flex items-center gap-2 py-6 text-sm text-slate-500' }, el('span', { class: 'spinner', 'aria-hidden': 'true' }), 'กำลังโหลด…'));
+    }
+
+    function renderError(message) {
+      var box = $('rc-list');
+      box.textContent = '';
+      box.appendChild(el('div', { class: 'rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800', role: 'alert' },
+        el('p', { text: message }),
+        el('button', { type: 'button', class: 'btn btn-secondary mt-2', onclick: load }, 'ลองใหม่')));
+    }
+
+    // ---------- แสดงผล ----------
+
+    function tile(label, value, sub, tone) {
+      return el('div', { class: 'rounded-2xl border border-slate-200 bg-white p-3' },
+        el('p', { class: 'text-xs text-slate-500', text: label }),
+        el('p', { class: 'mt-1 text-lg font-semibold ' + (tone || 'text-slate-800'), text: value }),
+        sub ? el('p', { class: 'text-xs text-slate-500', text: sub }) : null);
+    }
+
+    function renderSummary() {
+      var s = state.data.summary;
+      var box = $('rc-summary');
+      box.textContent = '';
+      box.appendChild(tile('ยอดค้างรวม', money(s.outstanding), s.open_count + ' รายการ', 'text-indigo-700'));
+      box.appendChild(tile('เกินกำหนด', money(s.overdue), s.overdue_count + ' รายการ', s.overdue_count ? 'text-rose-600' : 'text-slate-800'));
+      box.appendChild(tile('รับคืนแล้วรวม', money(s.collected), 'ให้ยืมรวม ' + money(s.lent)));
+      box.appendChild(tile('ดอกเบี้ยรับ / ตัดหนี้สูญ', money(s.interest) + ' / ' + money(s.written_off)));
+
+      var aging = $('rc-aging');
+      aging.textContent = '';
+      if (!s.open_count) return;
+      var total = Number(s.outstanding) || 1;
+      var details = el('details', { class: 'rounded-2xl border border-slate-200 bg-white p-3' });
+      details.appendChild(el('summary', { class: 'cursor-pointer text-sm font-medium text-slate-700', text: 'อายุหนี้และยอดค้างตามผู้ยืม' }));
+      var bar = el('div', { class: 'mt-3 flex h-3 overflow-hidden rounded-full bg-slate-100', role: 'img', 'aria-label': 'สัดส่วนยอดค้างตามอายุหนี้' });
+      var colors = { NOT_DUE: 'bg-indigo-400', D1_30: 'bg-amber-400', D31_90: 'bg-orange-500', D90_PLUS: 'bg-rose-600' };
+      var legend = el('ul', { class: 'mt-2 grid grid-cols-2 gap-1 text-xs sm:grid-cols-4' });
+      AGING.forEach(function (a) {
+        var row = state.data.aging[a[0]];
+        if (row.amount > 0) bar.appendChild(el('span', { class: colors[a[0]], style: 'width:' + (row.amount / total * 100).toFixed(2) + '%' }));
+        legend.appendChild(el('li', { class: 'flex items-center gap-1.5' }, el('span', { class: 'inline-block h-2.5 w-2.5 rounded-full ' + colors[a[0]], 'aria-hidden': 'true' }),
+          el('span', { class: 'text-slate-600', text: a[1] + ': ' + money(row.amount) + ' (' + row.count + ')' })));
+      });
+      details.appendChild(bar);
+      details.appendChild(legend);
+      var table = el('table', { class: 'mt-3 w-full text-sm' });
+      table.appendChild(el('thead', {}, el('tr', { class: 'text-left text-xs text-slate-500' },
+        el('th', { class: 'py-1 font-medium', text: 'ผู้ยืม' }), el('th', { class: 'py-1 text-right font-medium', text: 'ค้าง' }),
+        el('th', { class: 'py-1 text-right font-medium', text: 'เกินกำหนด' }))));
+      var body = el('tbody', { class: 'divide-y divide-slate-100' });
+      state.data.by_debtor.forEach(function (d) {
+        body.appendChild(el('tr', {},
+          el('td', { class: 'py-1.5' }, el('button', { type: 'button', class: 'text-left text-indigo-700 underline-offset-2 hover:underline',
+            onclick: function () { setFilter('debtor_id', d.debtor_id); } }, d.debtor_name + ' (' + d.count + ')')),
+          el('td', { class: 'py-1.5 text-right font-medium', text: money(d.outstanding) }),
+          el('td', { class: 'py-1.5 text-right ' + (d.overdue > 0 ? 'text-rose-600' : 'text-slate-400'), text: money(d.overdue) })));
+      });
+      table.appendChild(body);
+      details.appendChild(table);
+      aging.appendChild(details);
+    }
+
+    function renderDebtorFilter() {
+      var active = state.data.debtors.slice().sort(function (a, b) { return String(a.debtor_name).localeCompare(String(b.debtor_name), 'th'); });
+      fillSelect($('rc-f-debtor'), [['', 'ทุกคน']].concat(active.map(function (d) {
+        return [d.debtor_id, d.debtor_name + (d.is_active ? '' : ' (ปิดใช้งาน)')];
+      })), state.filters.debtor_id);
+      var list = $('rc-debtor-options');
+      list.textContent = '';
+      active.filter(function (d) { return d.is_active; }).forEach(function (d) { list.appendChild(el('option', { value: d.debtor_name })); });
+    }
+
+    function badge(text, cls) { return el('span', { class: 'rounded-full px-2 py-0.5 text-xs font-medium ' + cls, text: text }); }
+
+    function renderRow(r) {
+      var st = STATUS[r.receivable_status] || STATUS.OPEN;
+      var open = Number(r.outstanding_amount) > 0;
+      var lent = Number(r.amount_lent) || 0;
+      var paidPct = lent > 0 ? Math.min(100, (Number(r.amount_collected) + Number(r.amount_written_off)) / lent * 100) : 0;
+      var badges = el('div', { class: 'mt-1 flex flex-wrap gap-1' }, badge(st.label, st.cls));
+      if (r.is_overdue) badges.appendChild(badge('เกินกำหนด ' + r.days_overdue + ' วัน', 'bg-rose-50 text-rose-700'));
+      var dates = ['ยืม ' + App.formatDateTh(r.lend_date)];
+      if (r.due_date) dates.push('นัดคืน ' + App.formatDateTh(r.due_date));
+      if (r.settled_date) dates.push('ปิด ' + App.formatDateTh(r.settled_date));
+      var actions = el('div', { class: 'mt-2 flex flex-wrap justify-end gap-1' });
+      function action(label, fn, cls) { actions.appendChild(el('button', { type: 'button', class: 'btn ' + (cls || 'btn-ghost'), 'aria-label': label + ' ' + r.debtor_name + ' ' + r.item_name, onclick: fn }, label)); }
+      if (r.receivable_status !== 'CANCELLED') {
+        if (open) action('รับคืน', function () { openAction(r, 'COLLECT'); }, 'btn-secondary');
+        action('ให้ยืมเพิ่ม', function () { openAction(r, 'LEND'); });
+        action('ดอกเบี้ยรับ', function () { openAction(r, 'INTEREST'); });
+        if (open) action('ตัดหนี้สูญ', function () { openAction(r, 'WRITE_OFF'); }, 'btn-ghost text-rose-600');
+      }
+      action('แก้ไข', function () { openEdit(r); });
+      action('ประวัติ', function () { openHistory(r); });
+      return el('li', { class: 'rounded-2xl border bg-white p-3 ' + (r.is_overdue ? 'border-rose-200' : 'border-slate-200') + (open ? '' : ' opacity-80') },
+        el('div', { class: 'flex items-start gap-3' },
+          el('div', { class: 'min-w-0 flex-1' },
+            el('p', { class: 'tx-wrap text-sm font-semibold', text: r.debtor_name }),
+            el('p', { class: 'tx-wrap text-sm text-slate-700', text: r.item_name }),
+            el('p', { class: 'tx-wrap text-xs text-slate-500', text: dates.join(' · ') + (r.owner_name ? ' · เงินของ' + r.owner_name : '') }),
+            badges),
+          el('div', { class: 'shrink-0 text-right' },
+            el('p', { class: 'text-xs text-slate-500', text: 'คงค้าง' }),
+            el('p', { class: 'text-lg font-semibold ' + (open ? 'text-indigo-700' : 'text-slate-500'), text: money(r.outstanding_amount) }),
+            el('p', { class: 'text-xs text-slate-500', text: 'จาก ' + money(r.amount_lent) }))),
+        el('div', { class: 'mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100', role: 'progressbar', 'aria-label': 'สัดส่วนที่ปิดยอดแล้ว',
+          'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(paidPct)) },
+          el('span', { class: 'block h-full bg-emerald-500', style: 'width:' + paidPct.toFixed(1) + '%' })),
+        actions);
+    }
+
+    function render() {
+      renderSummary();
+      renderDebtorFilter();
+      var box = $('rc-list');
+      box.textContent = '';
+      var rows = state.data.rows;
+      if (!rows.length) {
+        var none = !state.data.summary.lent && !state.data.debtors.length;
+        box.appendChild(el('div', { class: 'rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500' },
+          el('p', { text: none ? 'ยังไม่มีการให้ยืม' : 'ไม่พบลูกหนี้ตามเงื่อนไขที่เลือก' }),
+          none ? el('button', { type: 'button', class: 'btn btn-primary mt-3', onclick: openLend }, '+ ให้ยืม') : null));
+        return;
+      }
+      var ul = el('ul', { class: 'space-y-2' });
+      rows.forEach(function (r) { ul.appendChild(renderRow(r)); });
+      box.appendChild(ul);
+    }
+
+    function setFilter(key, value) {
+      state.filters[key] = value;
+      if (key === 'debtor_id') $('rc-f-debtor').value = value;
+      load();
+    }
+
+    // ---------- ตัวเลือกบัญชี ----------
+
+    function assetAccounts(current) {
+      return (state.masters.accounts || []).filter(function (a) {
+        return ASSET.indexOf(a.account_type) >= 0 && (a.is_active || a.account_id === current);
+      });
+    }
+
+    function fillAccounts(select, subSelect, value) {
+      fillSelect(select, [['', '— เลือกบัญชี —']].concat(assetAccounts(value).map(function (a) { return [a.account_id, a.account_name]; })), value || '');
+      function syncSubs() {
+        var subs = (state.masters.subAccounts || []).filter(function (s) { return s.is_active && s.account_id === select.value; });
+        fillSelect(subSelect, [['', subs.length ? '— ไม่ระบุ —' : 'ไม่มีบัญชีย่อย']].concat(subs.map(function (s) { return [s.sub_account_id, s.sub_account_name]; })), '');
+        subSelect.disabled = !subs.length;
+      }
+      select.onchange = syncSubs;
+      syncSubs();
+    }
+
+    function showFieldError(box, err) {
+      box.textContent = errorText(err);
+    }
+
+    function closeDialog(id) { var d = $(id); if (d.open) d.close(); }
+    Array.prototype.forEach.call(document.querySelectorAll('#rc-root ~ dialog [data-close]'), function (btn) {
+      btn.addEventListener('click', function () { closeDialog(btn.getAttribute('data-close')); });
+    });
+
+    // ---------- ให้ยืมก้อนใหม่ ----------
+
+    function openLend() {
+      if (!state.masters) return;
+      var form = $('rc-lend-form');
+      form.reset();
+      $('rc-lend-error').textContent = '';
+      var lastAccount = App.pref('rcLendAccount') || '';
+      fillAccounts(form.elements.from_account_id, form.elements.from_sub_account_id, assetAccounts().some(function (a) { return a.account_id === lastAccount; }) ? lastAccount : '');
+      var owners = (state.masters.owners || []).filter(function (o) { return o.is_active; });
+      var lastOwner = App.pref('lastOwner') || (owners[0] && owners[0].owner_id) || '';
+      fillSelect(form.elements.owner_id, [['', '— เลือกเจ้าของ —']].concat(owners.map(function (o) { return [o.owner_id, o.owner_name]; })), lastOwner);
+      if (state.filters.debtor_id) {
+        var d = state.data.debtors.filter(function (x) { return x.debtor_id === state.filters.debtor_id && x.is_active; })[0];
+        if (d) form.elements.debtor_name.value = d.debtor_name;
+      }
+      form.elements.lend_date.value = App.todayIso();
+      $('rc-lend-dialog').showModal();
+      form.elements.debtor_name.focus();
+    }
+
+    $('rc-lend-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var form = e.target;
+      var errBox = $('rc-lend-error');
+      errBox.textContent = '';
+      var name = form.elements.debtor_name.value.trim();
+      if (!name || !form.elements.item_name.value.trim() || !(Number(form.elements.amount.value) > 0) || !form.elements.from_account_id.value || !form.elements.owner_id.value || !form.elements.lend_date.value) {
+        errBox.textContent = 'กรุณากรอกช่องที่มี * ให้ครบ และจำนวนเงินต้องมากกว่า 0';
+        return;
+      }
+      var match = state.data.debtors.filter(function (d) { return d.is_active && d.debtor_name.trim().toLowerCase() === name.toLowerCase(); })[0];
+      var input = {
+        owner_id: form.elements.owner_id.value, item_name: form.elements.item_name.value.trim(), amount: form.elements.amount.value,
+        lend_date: form.elements.lend_date.value, due_date: form.elements.due_date.value, from_account_id: form.elements.from_account_id.value,
+        from_sub_account_id: form.elements.from_sub_account_id.value, description: form.elements.description.value, note: form.elements.note.value
+      };
+      if (match) input.debtor_id = match.debtor_id; else input.debtor_name = name;
+      var btn = $('rc-lend-save');
+      App.setBusy(btn, true);
+      submitLend(input, function (key) { return App.call('api_createReceivable', input, key, filtersForApi()); }).then(function (res) {
+        App.pref('rcLendAccount', input.from_account_id);
+        closeDialog('rc-lend-dialog');
+        App.toast('บันทึกการให้ยืมแล้ว', 'success');
+        applyPage(res.page);
+      }, function (err) { showFieldError(errBox, err); }).finally(function () { App.setBusy(btn, false); });
+    });
+
+    // ---------- รับคืน / ให้ยืมเพิ่ม / ดอกเบี้ย / ตัดหนี้สูญ ----------
+
+    function openAction(r, action) {
+      var meta = ACTIONS[action];
+      var form = $('rc-act-form');
+      form.reset();
+      state.current = r;
+      state.action = action;
+      $('rc-act-error').textContent = '';
+      $('rc-act-title').textContent = meta.title;
+      $('rc-act-summary').textContent = r.debtor_name + ' · ' + r.item_name + ' · คงค้าง ' + money(r.outstanding_amount) + ' บาท';
+      $('rc-act-hint').textContent = meta.hint;
+      $('rc-act-account-wrap').hidden = !meta.account;
+      $('rc-act-sub-wrap').hidden = !meta.account;
+      if (meta.account) {
+        $('rc-act-account-label').textContent = meta.account;
+        fillAccounts(form.elements.account_id, form.elements.sub_account_id, App.pref('rcAct:' + action) || '');
+      }
+      $('rc-act-category-wrap').hidden = !meta.category;
+      if (meta.category) {
+        var cats = (state.masters.categories || []).filter(function (c) { return c.is_active && c.category_type === meta.category; });
+        var guess = cats.filter(function (c) { return /หนี้สูญ|ดอกเบี้ย/.test(c.category_name); })[0];
+        var last = App.pref('rcCat:' + action);
+        var value = cats.some(function (c) { return c.category_id === last; }) ? last : (guess ? guess.category_id : '');
+        $('rc-act-category-label').textContent = meta.category === 'INCOME' ? 'หมวดรายรับ *' : 'หมวดรายจ่าย *';
+        fillSelect(form.elements.category_id, [['', '— เลือกหมวดหมู่ —']].concat(cats.map(function (c) { return [c.category_id, c.category_name]; })), value);
+      }
+      $('rc-act-note-label').textContent = meta.noteRequired ? 'เหตุผล *' : 'หมายเหตุ';
+      form.elements.amount.value = meta.fillOutstanding ? r.outstanding_amount : '';
+      form.elements.transaction_date.value = App.todayIso();
+      $('rc-act-dialog').showModal();
+      form.elements.amount.focus();
+    }
+
+    $('rc-act-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var form = e.target;
+      var meta = ACTIONS[state.action];
+      var errBox = $('rc-act-error');
+      errBox.textContent = '';
+      var input = { receivable_id: state.current.receivable_id, action: state.action, amount: form.elements.amount.value,
+        transaction_date: form.elements.transaction_date.value, note: form.elements.note.value };
+      if (meta.account) { input.account_id = form.elements.account_id.value; input.sub_account_id = form.elements.sub_account_id.value; }
+      if (meta.category) input.category_id = form.elements.category_id.value;
+      if (!(Number(input.amount) > 0) || !input.transaction_date || (meta.account && !input.account_id) || (meta.category && !input.category_id) ||
+        (meta.noteRequired && !input.note.trim())) {
+        errBox.textContent = 'กรุณากรอกช่องที่มี * ให้ครบ และจำนวนเงินต้องมากกว่า 0';
+        return;
+      }
+      if ((state.action === 'COLLECT' || state.action === 'WRITE_OFF') && Number(input.amount) > Number(state.current.outstanding_amount)) {
+        errBox.textContent = 'ยอดเกินยอดค้าง (' + money(state.current.outstanding_amount) + ' บาท)';
+        return;
+      }
+      var btn = $('rc-act-save');
+      App.setBusy(btn, true);
+      submitAct(input, function (key) { return App.call('api_receivableActivity', input, key, filtersForApi()); }).then(function (res) {
+        if (input.account_id) App.pref('rcAct:' + input.action, input.account_id);
+        if (input.category_id) App.pref('rcCat:' + input.action, input.category_id);
+        closeDialog('rc-act-dialog');
+        App.toast(meta.title + ' บันทึกแล้ว', 'success');
+        applyPage(res.page);
+      }, function (err) { showFieldError(errBox, err); }).finally(function () { App.setBusy(btn, false); });
+    });
+
+    // ---------- แก้ไข ----------
+
+    function openEdit(r) {
+      var form = $('rc-edit-form');
+      state.current = r;
+      $('rc-edit-error').textContent = '';
+      form.elements.item_name.value = r.item_name || '';
+      form.elements.due_date.value = r.due_date || '';
+      form.elements.description.value = r.description || '';
+      form.elements.note.value = r.note || '';
+      $('rc-edit-dialog').showModal();
+      form.elements.item_name.focus();
+    }
+
+    $('rc-edit-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var form = e.target;
+      var input = { receivable_id: state.current.receivable_id, item_name: form.elements.item_name.value.trim(), due_date: form.elements.due_date.value,
+        description: form.elements.description.value, note: form.elements.note.value };
+      if (!input.item_name) { $('rc-edit-error').textContent = 'กรุณากรอกชื่อรายการ'; return; }
+      var btn = $('rc-edit-save');
+      App.setBusy(btn, true);
+      submitEdit(input, function (key) { return App.call('api_updateReceivable', input, key, filtersForApi()); }).then(function (res) {
+        closeDialog('rc-edit-dialog');
+        App.toast('บันทึกแล้ว', 'success');
+        applyPage(res.page);
+      }, function (err) { showFieldError($('rc-edit-error'), err); }).finally(function () { App.setBusy(btn, false); });
+    });
+
+    // ---------- ประวัติ / กลับรายการ ----------
+
+    function openHistory(r) {
+      state.current = r;
+      $('rc-history-title').textContent = 'ประวัติ: ' + r.debtor_name + ' · ' + r.item_name;
+      var body = $('rc-history-body');
+      body.textContent = '';
+      body.appendChild(el('p', { class: 'flex items-center gap-2 text-sm text-slate-500' }, el('span', { class: 'spinner', 'aria-hidden': 'true' }), 'กำลังโหลด…'));
+      $('rc-history-dialog').showModal();
+      App.call('api_receivableHistory', r.receivable_id).then(renderHistory, function (err) {
+        body.textContent = '';
+        body.appendChild(el('p', { class: 'text-sm text-rose-700', role: 'alert', text: errorText(err) }));
+      });
+    }
+
+    function renderHistory(h) {
+      var body = $('rc-history-body');
+      body.textContent = '';
+      var r = h.receivable;
+      body.appendChild(el('dl', { class: 'grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-sm' },
+        el('dt', { class: 'text-slate-500', text: 'ให้ยืมรวม' }), el('dd', { class: 'text-right font-medium', text: money(r.amount_lent) }),
+        el('dt', { class: 'text-slate-500', text: 'รับคืนแล้ว' }), el('dd', { class: 'text-right font-medium', text: money(r.amount_collected) }),
+        el('dt', { class: 'text-slate-500', text: 'ตัดหนี้สูญ' }), el('dd', { class: 'text-right font-medium', text: money(r.amount_written_off) }),
+        el('dt', { class: 'text-slate-500', text: 'ดอกเบี้ยรับ' }), el('dd', { class: 'text-right font-medium', text: money(r.interest_received) }),
+        el('dt', { class: 'font-medium', text: 'คงค้าง' }), el('dd', { class: 'text-right font-semibold text-indigo-700', text: money(r.outstanding_amount) })));
+      var ul = el('ul', { class: 'divide-y divide-slate-100' });
+      h.transactions.forEach(function (t) {
+        var label = (t.reversal_of ? 'กลับรายการ' : (TX_LABELS[t.transaction_type] || t.transaction_type));
+        var where = [t.from_account_name, t.to_account_name, t.category_name].filter(Boolean).join(' · ');
+        var li = el('li', { class: 'py-2 ' + (t.is_reversed ? 'opacity-60' : '') },
+          el('div', { class: 'flex items-start justify-between gap-2' },
+            el('div', { class: 'min-w-0' },
+              el('p', { class: 'text-sm font-medium', text: label + (t.is_reversed ? ' (กลับรายการแล้ว)' : '') }),
+              el('p', { class: 'tx-wrap text-xs text-slate-500', text: [App.formatDateTh(t.transaction_date), where, t.note].filter(Boolean).join(' · ') })),
+            el('p', { class: 'shrink-0 text-sm font-semibold', text: money(t.amount) })));
+        if (!t.reversal_of && !t.is_reversed) {
+          li.appendChild(el('div', { class: 'mt-1 flex justify-end' }, el('button', { type: 'button', class: 'btn btn-ghost text-rose-600',
+            'aria-label': 'กลับรายการ ' + label + ' ' + money(t.amount), onclick: function () { reverseForm(li, t); } }, 'กลับรายการ')));
+        }
+        ul.appendChild(li);
+      });
+      body.appendChild(ul);
+    }
+
+    function reverseForm(li, t) {
+      if (li.querySelector('form')) return;
+      var reasonId = 'rc-rev-reason-' + t.transaction_id;
+      var errId = 'rc-rev-error-' + t.transaction_id;
+      var form = el('form', { class: 'mt-2 space-y-2 rounded-xl border border-rose-200 bg-rose-50 p-2', novalidate: true },
+        el('label', { class: 'block', for: reasonId }, el('span', { class: 'field-label', text: 'เหตุผลที่กลับรายการ *' })),
+        el('input', { id: reasonId, class: 'field-input', maxlength: '1000', required: true }),
+        el('p', { id: errId, role: 'alert', class: 'text-sm text-rose-700 empty:hidden' }),
+        el('div', { class: 'flex justify-end gap-2' },
+          el('button', { type: 'button', class: 'btn btn-secondary', onclick: function () { form.remove(); } }, 'ยกเลิก'),
+          el('button', { type: 'submit', class: 'btn btn-danger' }, 'ยืนยันกลับรายการ')));
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var reason = form.querySelector('input').value.trim();
+        var errBox = form.querySelector('[role="alert"]');
+        if (!reason) { errBox.textContent = 'กรุณาระบุเหตุผล'; return; }
+        var btn = form.querySelector('[type="submit"]');
+        App.setBusy(btn, true, 'กำลังกลับรายการ…');
+        var input = { reason: reason, transaction_date: App.todayIso() };
+        submitReverse({ id: t.transaction_id, input: input }, function (key) {
+          return App.call('api_reverseReceivableTransaction', t.transaction_id, input, key, filtersForApi());
+        }).then(function (res) {
+          App.toast('กลับรายการแล้ว', 'success');
+          applyPage(res.page);
+          return App.call('api_receivableHistory', state.current.receivable_id).then(renderHistory);
+        }, function (err) { errBox.textContent = errorText(err); App.setBusy(btn, false); });
+      });
+      li.appendChild(form);
+      form.querySelector('input').focus();
+    }
+
+    // ---------- ผู้ยืม ----------
+
+    function renderDebtors() {
+      var ul = $('rc-debtor-list');
+      ul.textContent = '';
+      var rows = state.data.debtors.slice().sort(function (a, b) { return (b.is_active - a.is_active) || String(a.debtor_name).localeCompare(String(b.debtor_name), 'th'); });
+      if (!rows.length) { ul.appendChild(el('li', { class: 'py-3 text-sm text-slate-500', text: 'ยังไม่มีผู้ยืม' })); return; }
+      rows.forEach(function (d) {
+        ul.appendChild(el('li', { class: 'flex items-center justify-between gap-2 py-2' },
+          el('span', { class: 'tx-wrap text-sm ' + (d.is_active ? '' : 'text-slate-400'), text: d.debtor_name + (d.is_active ? '' : ' (ปิดใช้งาน)') }),
+          el('span', { class: 'flex shrink-0 gap-1' },
+            el('button', { type: 'button', class: 'btn btn-ghost', 'aria-label': 'เปลี่ยนชื่อ ' + d.debtor_name, onclick: function () { editDebtor(d); } }, 'เปลี่ยนชื่อ'),
+            el('button', { type: 'button', class: 'btn btn-ghost ' + (d.is_active ? 'text-rose-600' : ''), 'aria-label': (d.is_active ? 'ปิดใช้งาน ' : 'เปิดใช้งาน ') + d.debtor_name,
+              onclick: function () { toggleDebtor(d); } }, d.is_active ? 'ปิดใช้งาน' : 'เปิดใช้งาน'))));
+      });
+    }
+
+    function editDebtor(d) {
+      state.editingDebtor = d;
+      var form = $('rc-debtor-form');
+      $('rc-debtor-form-label').textContent = 'เปลี่ยนชื่อผู้ยืม';
+      form.elements.debtor_name.value = d.debtor_name;
+      $('rc-debtor-cancel').hidden = false;
+      form.elements.debtor_name.focus();
+    }
+
+    function resetDebtorForm() {
+      state.editingDebtor = null;
+      $('rc-debtor-form').reset();
+      $('rc-debtor-form-label').textContent = 'เพิ่มผู้ยืม';
+      $('rc-debtor-cancel').hidden = true;
+      $('rc-debtor-error').textContent = '';
+    }
+    $('rc-debtor-cancel').addEventListener('click', resetDebtorForm);
+
+    $('rc-debtor-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = e.target.elements.debtor_name.value.trim();
+      if (!name) { $('rc-debtor-error').textContent = 'กรุณากรอกชื่อผู้ยืม'; return; }
+      var input = { debtor_name: name };
+      if (state.editingDebtor) { input.debtor_id = state.editingDebtor.debtor_id; input.note = state.editingDebtor.note || ''; }
+      var btn = $('rc-debtor-save');
+      App.setBusy(btn, true);
+      submitDebtor(input, function (key) { return App.call('api_saveDebtor', input, key, filtersForApi()); }).then(function (res) {
+        App.toast('บันทึกผู้ยืมแล้ว', 'success');
+        resetDebtorForm();
+        applyPage(res.page);
+        renderDebtors();
+      }, function (err) { showFieldError($('rc-debtor-error'), err); }).finally(function () { App.setBusy(btn, false); });
+    });
+
+    function toggleDebtor(d) {
+      var next = !d.is_active;
+      var go = next ? Promise.resolve(true) : App.confirm('ปิดใช้งานผู้ยืม "' + d.debtor_name + '"? ให้ยืมก้อนใหม่ไม่ได้ แต่ยังรับคืนก้อนเดิมได้', 'ปิดใช้งาน');
+      go.then(function (ok) {
+        if (!ok) return;
+        App.call('api_setDebtorActive', d.debtor_id, next, App.newKey(), filtersForApi()).then(function (res) {
+          applyPage(res.page);
+          renderDebtors();
+        }, function (err) { App.toast(errorText(err), 'error'); });
+      });
+    }
+
+    // ---------- CSV ----------
+
+    function csvCell(value) {
+      if (typeof value === 'number') return String(value);
+      var text = String(value === null || value === undefined ? '' : value);
+      if (/^[=+@\-\t\r]/.test(text)) text = "'" + text; // ป้องกัน Spreadsheet Formula Injection
+      return '"' + text.replace(/"/g, '""') + '"';
+    }
+
+    $('rc-csv').addEventListener('click', function () {
+      if (!state.data) return;
+      var head = ['รหัส', 'ผู้ยืม', 'รายการ', 'เจ้าของเงิน', 'วันที่ให้ยืม', 'วันนัดคืน', 'ให้ยืมรวม', 'รับคืนแล้ว', 'ตัดหนี้สูญ', 'คงค้าง', 'ดอกเบี้ยรับ', 'สถานะ', 'เกินกำหนด (วัน)', 'อายุหนี้', 'วันที่ปิดยอด', 'หมายเหตุ'];
+      var agingLabel = {};
+      AGING.forEach(function (a) { agingLabel[a[0]] = a[1]; });
+      var rows = [head].concat(state.data.rows.map(function (r) {
+        return [r.receivable_id, r.debtor_name, r.item_name, r.owner_name, r.lend_date, r.due_date, Number(r.amount_lent), Number(r.amount_collected),
+          Number(r.amount_written_off), Number(r.outstanding_amount), Number(r.interest_received), (STATUS[r.receivable_status] || {}).label || r.receivable_status,
+          r.days_overdue, Number(r.outstanding_amount) > 0 ? agingLabel[r.aging] : '', r.settled_date, r.note];
+      }));
+      var csv = rows.map(function (row) { return row.map(csvCell).join(','); }).join('\r\n');
+      var url = URL.createObjectURL(new Blob(['﻿', csv], { type: 'text/csv;charset=utf-8' }));
+      var link = el('a', { href: url, download: 'receivables-' + App.todayIso() + '.csv', target: '_self' });
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    });
+
+    // ---------- events ----------
+
+    $('rc-add').addEventListener('click', openLend);
+    $('rc-debtors-btn').addEventListener('click', function () {
+      if (!state.data) return;
+      resetDebtorForm();
+      renderDebtors();
+      $('rc-debtors-dialog').showModal();
+    });
+    $('rc-f-status').addEventListener('change', function (e) { setFilter('status', e.target.value); });
+    $('rc-f-debtor').addEventListener('change', function (e) { setFilter('debtor_id', e.target.value); });
+    $('rc-f-q').addEventListener('input', App.debounce(function (e) { setFilter('q', e.target.value.trim()); }, 300));
+
+    App.onShow('receivables', load);
+  })();
+</script>

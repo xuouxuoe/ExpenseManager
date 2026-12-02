@@ -1,5 +1,9 @@
 # Handover
 
+## Receivables (ลูกหนี้ / เงินให้ยืม) — 2026-12-02
+
+สถานะ TESTING (local). พัฒนา R1–R3 ตาม docs/receivables-plan.md ที่ผู้ใช้อนุมัติ: npm test 380/380 PASS และ browser preview ผ่าน. ยังไม่ commit/push/clasp push. ขั้นถัดไป: ผู้ใช้ตรวจ diff → อนุญาต commit/push → clasp push แล้วทดสอบบน /dev ด้วย DB_TARGET=TEST (ชีต Debtors/Receivables สร้างเองเมื่อบันทึกครั้งแรก; header Transactions ต่อท้าย 3 คอลัมน์เมื่อเขียนครั้งถัดไป) ห้ามบันทึกลูกหนี้บน Production ก่อน deploy โค้ดใหม่. ยังไม่ทำ R4 (LINE/AI, งวดรับคืน)
+
 ## Merge ISSUE-012/013 เข้า main — 2026-12-02
 
 ผู้ใช้สั่ง merge + git push: fetch แล้ว origin/main (94d2274) เป็น ancestor และ main ในเครื่องไม่มี commit แยก → fast-forward main 94d2274→b4ac569 (+commit นี้) แล้ว git push origin main โดยไม่ force. Apps Script /dev = 0150fcc (โค้ดเดียวกัน). branch fix/line-income-from-account-v2 ยังอยู่; fix/line-income-from-account (8c8199d, ฐานเก่า ไม่ได้ push) ยังไม่ลบ รออนุญาต
