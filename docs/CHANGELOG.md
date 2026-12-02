@@ -4,6 +4,10 @@
 
 - เพิ่มโมดูลลูกหนี้: ชีต Debtors/Receivables, ประเภท LEND/COLLECT/WRITE_OFF, หน้า "ลูกหนี้ / เงินให้ยืม", การ์ดลูกหนี้คงค้างใน Dashboard, อายุหนี้, CSV; npm test 380/380; ยังไม่ push/deploy
 
+## 2026-12-02 — แผนรับคืนลูกหนี้รายงวด (R5)
+
+- ชีต ReceivableSchedules, แบ่งงวดตอนให้ยืม/ปรับแผนจากยอดค้าง, ตัดยอดรับคืนแบบงวดเก่าก่อน, งวดถัดไป/งวดค้างบนการ์ดและ Dashboard; npm test 384/384; ยังไม่ push
+
 ## Merge ISSUE-012/013 เข้า main — 2026-12-02
 
 ผู้ใช้สั่ง merge + git push: fetch แล้ว origin/main (94d2274) เป็น ancestor และ main ในเครื่องไม่มี commit แยก → fast-forward main 94d2274→b4ac569 (+commit นี้) แล้ว git push origin main โดยไม่ force. Apps Script /dev = 0150fcc (โค้ดเดียวกัน). branch fix/line-income-from-account-v2 ยังอยู่; fix/line-income-from-account (8c8199d, ฐานเก่า ไม่ได้ push) ยังไม่ลบ รออนุญาต

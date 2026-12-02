@@ -234,7 +234,7 @@ test('Dashboard: ลูกหนี้คงค้างแสดงแยก �
   f.act({ receivable_id: id, action: 'COLLECT', amount: 250, account_id: f.ids.bank.account_id });
   const dash = f.ctx.api_dashboard({ month: 202611 });
   assert.equal(dash.ok, true, JSON.stringify(dash));
-  assert.deepEqual(plain(dash.data.receivables), { outstanding: 750, count: 1, debtor_count: 1 });
+  assert.deepEqual(plain(dash.data.receivables), { outstanding: 750, count: 1, debtor_count: 1, due_this_month: 0, installments_overdue: 0 });
   assert.equal(dash.data.accountTotals.assets, 20000 - 1000 + 250 + 1000, 'สินทรัพย์รวม = เงินจริงในบัญชีเท่านั้น');
   assert.equal(dash.data.summary.income, 0);
   assert.equal(dash.data.summary.expense, 0);
@@ -242,4 +242,99 @@ test('Dashboard: ลูกหนี้คงค้างแสดงแยก �
   assert.equal(h.transactions.length, 2);
   assert.equal(h.transactions[0].transaction_type, 'COLLECT');
   assert.equal(h.receivable.outstanding_amount, 750);
+});
+
+// ---------- แผนรับคืนรายงวด (R5, docs/receivables-plan.md §10) ----------
+
+test('แผนงวดตอนให้ยืม: 1,000 / 3 งวด ทุกเดือนจาก 31 ธ.ค. → ข้ามปี วันสิ้นเดือน เศษงวดสุดท้าย และ due_date = งวดสุดท้าย', () => {
+  const f = fixture();
+  const res = f.lend({ lend_date: '2026-12-01', due_date: '', amount: 1000, schedule: { installment_count: 3, first_due_date: '2026-12-31', every_months: 1 } });
+  assert.equal(res.ok, true, JSON.stringify(res));
+  const rows = plain(f.ctx.Database.readAll('ReceivableSchedules').rows);
+  assert.deepEqual(rows.map((r) => [r.installment_no, r.installment_count, r.due_date, r.due_month, r.amount_due]),
+    [[1, 3, '2026-12-31', 202612, 333.33], [2, 3, '2027-01-31', 202701, 333.33], [3, 3, '2027-02-28', 202702, 333.34]]);
+  assert.ok(rows.every((r) => r.debtor_name === 'สมชาย' && r.owner_name === 'พ่อ' && r.item_name === 'ยืมค่าเทอม'));
+  const r = f.page({ today: '2026-12-02' }).rows[0];
+  assert.equal(r.due_date, '2027-02-28');
+  assert.equal(r.has_plan, true);
+  assert.deepEqual(r.next_installment, { installment_no: 1, installment_count: 3, due_date: '2026-12-31', remaining: 333.33 });
+  assert.equal(r.due_this_month, 333.33);
+  assert.equal(f.page({ today: '2026-12-02' }).summary.due_this_month, 333.33);
+  // ทุก 2 เดือน
+  f.lend({ lend_date: '2026-12-01', item_name: 'ก้อนสอง', amount: 600, schedule: { installment_count: 3, first_due_date: '2027-01-15', every_months: 2 } });
+  const two = plain(f.ctx.Database.readAll('ReceivableSchedules').rows).filter((x) => x.item_name === 'ก้อนสอง').map((x) => x.due_date);
+  assert.deepEqual(two, ['2027-01-15', '2027-03-15', '2027-05-15']);
+});
+
+test('ตัดยอดรับคืนเข้างวดแบบงวดเก่าก่อน: รับ 500 → งวด 1 ครบ งวด 2 บางส่วน; กลับรายการแล้วคำนวณใหม่; เกินกำหนดตามงวด', () => {
+  const f = fixture();
+  const id = f.lend({ lend_date: '2026-10-01', amount: 900, schedule: { installment_count: 3, first_due_date: '2026-10-31' } }).data.result.receivable_id;
+  let r = f.page({ today: '2026-12-02' }).rows[0];
+  assert.equal(r.is_overdue, true, 'งวด 1–2 เลยกำหนด');
+  assert.equal(r.overdue_amount, 600);
+  assert.equal(r.days_overdue, 32);
+  const col = f.act({ receivable_id: id, action: 'COLLECT', amount: 500, account_id: f.ids.bank.account_id, transaction_date: '2026-11-05' });
+  assert.equal(col.ok, true, JSON.stringify(col));
+  const rows = () => plain(f.ctx.Database.readAll('ReceivableSchedules').rows);
+  assert.deepEqual(rows().map((x) => [x.amount_collected, x.remaining_amount, x.schedule_status, x.collected_date]),
+    [[300, 0, 'PAID', '2026-11-05'], [200, 100, 'PARTIAL', ''], [0, 300, 'UNPAID', '']]);
+  r = f.page({ today: '2026-12-02' }).rows[0];
+  assert.equal(r.overdue_amount, 100);
+  assert.equal(r.paid_installments, 1);
+  assert.equal(f.ctx.api_reverseReceivableTransaction(col.data.result.transaction_id, { reason: 'ผิด', transaction_date: '2026-11-06' }, f.key('rev'), {}).ok, true);
+  assert.deepEqual(rows().map((x) => x.schedule_status), ['UNPAID', 'UNPAID', 'UNPAID']);
+  // ตัดหนี้สูญนับเป็นการปิดงวดด้วย
+  assert.equal(f.act({ receivable_id: id, action: 'WRITE_OFF', amount: 900, category_id: f.ids.bad.category_id, note: 'ยกหนี้' }).ok, true);
+  assert.deepEqual(rows().map((x) => x.schedule_status), ['PAID', 'PAID', 'PAID']);
+  assert.equal(f.page({ status: 'CLOSED', today: '2026-12-02' }).rows[0].is_overdue, false);
+});
+
+test('ปรับแผนจากยอดค้าง: งวดได้รับครบคงไว้ งวดบางส่วนลดยอด งวดค้างยกเลิก; ให้ยืมเพิ่มแสดงยอดนอกแผน; ยกเลิกแผน', () => {
+  const f = fixture();
+  const id = f.lend({ lend_date: '2026-10-01', amount: 900, schedule: { installment_count: 3, first_due_date: '2026-10-31' } }).data.result.receivable_id;
+  f.act({ receivable_id: id, action: 'COLLECT', amount: 400, account_id: f.ids.bank.account_id, transaction_date: '2026-11-05' });
+  assert.equal(f.act({ receivable_id: id, action: 'LEND', amount: 100, account_id: f.ids.bank.account_id }).ok, true);
+  assert.equal(f.page({ today: '2026-12-02' }).rows[0].unplanned_amount, 100);
+  const set = f.ctx.api_setReceivablePlan({ receivable_id: id, installment_count: 2, first_due_date: '2027-01-10', amounts: [400, 200] }, f.key('plan'), {});
+  assert.equal(set.ok, true, JSON.stringify(set));
+  const rows = plain(f.ctx.Database.readAll('ReceivableSchedules').rows);
+  assert.deepEqual(rows.map((x) => [x.amount_due, x.schedule_status, x.is_cancelled]),
+    [[300, 'PAID', false], [100, 'PAID', false], [300, 'CANCELLED', true], [400, 'UNPAID', false], [200, 'UNPAID', false]]);
+  let r = f.page({ today: '2026-12-02' }).rows[0];
+  assert.equal(r.unplanned_amount, 0);
+  assert.equal(r.is_overdue, false);
+  assert.equal(r.due_date, '2027-02-10');
+  assert.equal(r.next_installment.remaining, 400);
+  // ผลรวมยอดรายงวดต้องเท่ายอดค้าง
+  const bad = f.ctx.api_setReceivablePlan({ receivable_id: id, installment_count: 2, first_due_date: '2027-01-10', amounts: [400, 100] }, f.key('plan'), {});
+  assert.equal(bad.ok, false);
+  assert.match(bad.message, /ต้องเท่ากับ 600/);
+  assert.equal(f.ctx.api_setReceivablePlan({ receivable_id: id, installment_count: 2, first_due_date: '2026-09-01' }, f.key('plan'), {}).ok, false, 'ก่อนวันให้ยืม');
+  assert.equal(f.ctx.api_setReceivablePlan({ receivable_id: id, installment_count: 0, first_due_date: '2027-01-10' }, f.key('plan'), {}).ok, false);
+  assert.equal(f.ctx.api_cancelReceivablePlan(id, f.key('cancel'), {}).ok, true);
+  r = f.page({ today: '2026-12-02' }).rows[0];
+  assert.equal(r.has_plan, false);
+  assert.equal(r.outstanding_amount, 600);
+  assert.equal(plain(f.ctx.Database.readAll('ReceivableSchedules').rows).filter((x) => !x.is_cancelled).length, 2, 'เหลือเฉพาะงวดที่ได้รับแล้ว');
+});
+
+test('แผนงวด: idempotency, เปลี่ยนชื่อรายการ/ผู้ยืมไปทุกงวด, Dashboard ต้องได้รับเดือนนี้, แผนไม่ถูกต้องไม่ทิ้งแถว', () => {
+  const f = fixture();
+  const input = { lend_date: '2026-11-01', amount: 1200, schedule: { installment_count: 12, first_due_date: '2026-12-05' } };
+  const a = f.lend(input, 'recv-plan-same-1');
+  const b = f.lend(input, 'recv-plan-same-1');
+  assert.equal(b.data.result.receivable_id, a.data.result.receivable_id);
+  assert.equal(f.ctx.Database.readAll('ReceivableSchedules').rows.length, 12);
+  const id = a.data.result.receivable_id;
+  assert.equal(f.ctx.api_updateReceivable({ receivable_id: id, item_name: 'ค่ารถ', due_date: '' }, f.key('upd'), {}).ok, true);
+  assert.equal(f.ctx.api_saveDebtor({ debtor_id: a.data.result.debtor_id, debtor_name: 'สมชาย ใหม่' }, f.key('debtor'), {}).ok, true);
+  const rows = plain(f.ctx.Database.readAll('ReceivableSchedules').rows);
+  assert.ok(rows.every((r) => r.item_name === 'ค่ารถ' && r.debtor_name === 'สมชาย ใหม่'));
+  const dash = plain(f.ctx.Receivables.outstandingFrom(f.ctx.Database.readAll('Transactions').rows, f.ctx.Database.readAll('ReceivableSchedules').rows, '2026-12-02'));
+  assert.equal(dash.due_this_month, 100);
+  assert.equal(dash.installments_overdue, 0);
+  const before = f.ctx.Database.readAll('Receivables').rows.length;
+  assert.equal(f.lend({ amount: 100, schedule: { installment_count: 2, first_due_date: '2026-10-01' } }).ok, false);
+  assert.equal(f.lend({ amount: 100, schedule: { installment_count: 2, first_due_date: '2026-12-01', amounts: [50, 40] } }).ok, false);
+  assert.equal(f.ctx.Database.readAll('Receivables').rows.length, before);
 });

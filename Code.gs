@@ -216,7 +216,8 @@ function api_dashboard(filters) {
     // งบทริปที่ยังไม่จบ (การ์ดงบในหน้าภาพรวม)
     out.event_budgets = Budgets.eventOptions().filter(function (b) { return b.phase !== 'ENDED'; });
     // ลูกหนี้คงค้าง (แสดงแยก ไม่รวมในสินทรัพย์/เงินใช้ได้จริง): คำนวณจาก Transactions ที่อ่านไว้แล้วในคำขอนี้
-    out.receivables = Receivables.outstandingFrom(Database.readAll('Transactions').rows);
+    out.receivables = Receivables.outstandingFrom(Database.readAll('Transactions').rows,
+      function () { return Database.readAll('ReceivableSchedules').rows; }); // อ่านชีตงวดเฉพาะเมื่อมีลูกหนี้ค้าง
     return out;
   });
 }
@@ -238,7 +239,7 @@ function api_receivableHistory(receivableId) {
   return handleApi_(function () { return Receivables.history(receivableId); });
 }
 
-/** ให้ยืมก้อนใหม่: input { debtor_id | debtor_name, owner_id, item_name, description, lend_date, due_date, amount, from_account_id, from_sub_account_id, note } */
+/** ให้ยืมก้อนใหม่: input { debtor_id | debtor_name, owner_id, item_name, description, lend_date, due_date, amount, from_account_id, from_sub_account_id, note, schedule? } */
 function api_createReceivable(input, idempotencyKey, filters) {
   return handleApi_(function (actor) {
     var result = Receivables.create(input, { idempotencyKey: idempotencyKey, actor: actor });
@@ -257,6 +258,21 @@ function api_receivableActivity(input, idempotencyKey, filters) {
 function api_updateReceivable(input, idempotencyKey, filters) {
   return handleApi_(function (actor) {
     var result = Receivables.update(input, { idempotencyKey: idempotencyKey, actor: actor });
+    return { result: result, page: receivablePage_(filters) };
+  });
+}
+
+/** แผนรับคืนรายงวด: input { receivable_id, installment_count, first_due_date, every_months, amounts? } (ตั้งใหม่หรือปรับจากยอดค้าง) */
+function api_setReceivablePlan(input, idempotencyKey, filters) {
+  return handleApi_(function (actor) {
+    var result = Receivables.setPlan(input, { idempotencyKey: idempotencyKey, actor: actor });
+    return { result: result, page: receivablePage_(filters) };
+  });
+}
+
+function api_cancelReceivablePlan(receivableId, idempotencyKey, filters) {
+  return handleApi_(function (actor) {
+    var result = Receivables.cancelPlan(receivableId, { idempotencyKey: idempotencyKey, actor: actor });
     return { result: result, page: receivablePage_(filters) };
   });
 }

@@ -222,3 +222,16 @@ Config.NAME_PROJECTIONS.Receivables = [
   ['debtor_id', 'debtor_name', 'debtors'],
   ['owner_id', 'owner_name', 'owners']
 ];
+
+// แผนรับคืนลูกหนี้รายงวด (R5, อนุมัติ 2026-12-02, docs/receivables-plan.md §10): หนึ่งแถวต่อหนึ่งงวด ตัดยอดแบบงวดเก่าก่อน
+Config.SHEETS.RECEIVABLE_SCHEDULES = 'ReceivableSchedules';
+Config.HEADERS.ReceivableSchedules = ['receivable_schedule_id', 'receivable_id', 'debtor_id', 'debtor_name', 'owner_id', 'owner_name', 'item_name',
+  'installment_no', 'installment_count', 'due_date', 'due_month', 'amount_due', 'amount_collected', 'remaining_amount', 'schedule_status',
+  'is_overdue', 'collected_date', 'is_cancelled', 'note', 'created_at', 'updated_at'];
+Config.PRIMARY_KEYS.ReceivableSchedules = 'receivable_schedule_id';
+Config.AUTO_CREATE_SHEETS.push('ReceivableSchedules');
+Config.ENUMS.RECEIVABLE_SCHEDULE_STATUS = ['UNPAID', 'PARTIAL', 'PAID', 'CANCELLED'];
+Config.NAME_PROJECTIONS.ReceivableSchedules = [
+  ['debtor_id', 'debtor_name', 'debtors'],
+  ['owner_id', 'owner_name', 'owners']
+];

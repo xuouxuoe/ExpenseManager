@@ -422,7 +422,8 @@
       if (recv && recv.count) {
         box.appendChild(el('a', { href: '#receivables', target: '_self', class: 'mt-2 flex items-center justify-between gap-3 rounded-xl bg-indigo-50 p-3 text-sm text-indigo-900 hover:bg-indigo-100' },
           el('span', { class: 'min-w-0' }, el('span', { class: 'block font-medium', text: 'ลูกหนี้คงค้าง (แยกจากสินทรัพย์)' }),
-            el('span', { class: 'block text-xs text-indigo-700', text: recv.debtor_count + ' ผู้ยืม · ' + recv.count + ' รายการ · ดูลูกหนี้ ›' })),
+            el('span', { class: 'block text-xs text-indigo-700', text: recv.debtor_count + ' ผู้ยืม · ' + recv.count + ' รายการ' + (recv.due_this_month > 0 ? ' · ต้องได้รับเดือนนี้ ' + baht(recv.due_this_month) : '') +
+              (recv.installments_overdue > 0 ? ' · งวดค้าง ' + baht(recv.installments_overdue) : '') + ' · ดูลูกหนี้ ›' })),
           el('span', { class: 'shrink-0 font-semibold', text: baht(recv.outstanding) })));
       }
       box.appendChild(list);

@@ -52,8 +52,11 @@
         <label class="block"><span class="field-label">จ่ายจากบัญชี *</span><select name="from_account_id" class="field-input" required></select></label>
         <label class="block"><span class="field-label">บัญชีย่อย</span><select name="from_sub_account_id" class="field-input"></select></label>
         <label class="block"><span class="field-label">เจ้าของเงิน *</span><select name="owner_id" class="field-input" required></select></label>
-        <label class="block"><span class="field-label">วันนัดคืน</span><input name="due_date" type="date" class="field-input"></label>
+        <label class="block" id="rc-lend-due-wrap"><span class="field-label">วันนัดคืน</span><input name="due_date" type="date" class="field-input"></label>
       </div>
+      <label class="flex items-center gap-2 text-sm font-medium text-slate-700" for="rc-lend-plan-on">
+        <input id="rc-lend-plan-on" type="checkbox" class="h-4 w-4 accent-indigo-600" aria-controls="rc-lend-plan">แบ่งรับคืนเป็นงวด</label>
+      <div id="rc-lend-plan" hidden></div>
       <label class="block"><span class="field-label">รายละเอียด</span><textarea name="description" rows="2" maxlength="1000" class="field-input"></textarea></label>
       <label class="block"><span class="field-label">หมายเหตุ</span><textarea name="note" rows="2" maxlength="1000" class="field-input"></textarea></label>
       <p class="rounded-xl bg-indigo-50 px-3 py-2 text-sm text-indigo-800">เงินในบัญชีจะลดลงตามยอดที่ให้ยืม แต่ไม่นับเป็นรายจ่าย</p>
@@ -93,6 +96,29 @@
     <div class="flex justify-end gap-2 border-t border-slate-200 px-5 py-3">
       <button type="button" class="btn btn-secondary" data-close="rc-act-dialog">ยกเลิก</button>
       <button type="submit" id="rc-act-save" class="btn btn-primary">บันทึก</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- แผนรับคืนรายงวด (ตั้งใหม่/ปรับจากยอดค้าง) -->
+<dialog id="rc-plan-dialog" class="w-[min(32rem,calc(100vw-1.5rem))] rounded-2xl p-0 shadow-xl" aria-labelledby="rc-plan-title">
+  <form id="rc-plan-form" novalidate class="flex max-h-[88vh] flex-col">
+    <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+      <h2 id="rc-plan-title" class="text-base font-semibold">แผนรับคืน</h2>
+      <button type="button" class="btn btn-ghost" data-close="rc-plan-dialog" aria-label="ปิดหน้าต่าง">✕</button>
+    </div>
+    <div class="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+      <p id="rc-plan-summary" class="rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-700"></p>
+      <div id="rc-plan-editor"></div>
+      <p class="field-hint">แผนใหม่แบ่งจากยอดค้างปัจจุบัน · งวดที่ได้รับแล้วเก็บเป็นประวัติ งวดที่ยังไม่ได้รับของแผนเดิมถูกยกเลิก · ยอดรับคืนตัดเข้างวดเก่าก่อนอัตโนมัติ</p>
+      <p id="rc-plan-error" role="alert" class="text-sm text-rose-700 empty:hidden"></p>
+    </div>
+    <div class="flex flex-wrap justify-between gap-2 border-t border-slate-200 px-5 py-3">
+      <button type="button" id="rc-plan-cancel-plan" class="btn btn-ghost text-rose-600">ยกเลิกแผน</button>
+      <span class="flex gap-2">
+        <button type="button" class="btn btn-secondary" data-close="rc-plan-dialog">ปิด</button>
+        <button type="submit" id="rc-plan-save" class="btn btn-primary">บันทึกแผน</button>
+      </span>
     </div>
   </form>
 </dialog>
@@ -244,8 +270,9 @@
       box.textContent = '';
       box.appendChild(tile('ยอดค้างรวม', money(s.outstanding), s.open_count + ' รายการ', 'text-indigo-700'));
       box.appendChild(tile('เกินกำหนด', money(s.overdue), s.overdue_count + ' รายการ', s.overdue_count ? 'text-rose-600' : 'text-slate-800'));
-      box.appendChild(tile('รับคืนแล้วรวม', money(s.collected), 'ให้ยืมรวม ' + money(s.lent)));
-      box.appendChild(tile('ดอกเบี้ยรับ / ตัดหนี้สูญ', money(s.interest) + ' / ' + money(s.written_off)));
+      box.appendChild(tile('ต้องได้รับเดือนนี้ (ตามงวด)', money(s.due_this_month), Number(s.installments_overdue) > 0 ? 'งวดค้าง ' + money(s.installments_overdue) : 'ไม่มีงวดค้าง',
+        Number(s.installments_overdue) > 0 ? 'text-rose-600' : 'text-slate-800'));
+      box.appendChild(tile('รับคืนแล้วรวม', money(s.collected), 'ให้ยืม ' + money(s.lent) + ' · ดอกเบี้ย ' + money(s.interest) + ' · หนี้สูญ ' + money(s.written_off)));
 
       var aging = $('rc-aging');
       aging.textContent = '';
@@ -300,8 +327,13 @@
       var paidPct = lent > 0 ? Math.min(100, (Number(r.amount_collected) + Number(r.amount_written_off)) / lent * 100) : 0;
       var badges = el('div', { class: 'mt-1 flex flex-wrap gap-1' }, badge(st.label, st.cls));
       if (r.is_overdue) badges.appendChild(badge('เกินกำหนด ' + r.days_overdue + ' วัน', 'bg-rose-50 text-rose-700'));
+      if (r.has_plan) badges.appendChild(badge('ผ่อนคืน ' + r.paid_installments + '/' + r.installment_total + ' งวด', 'bg-indigo-50 text-indigo-700'));
+      if (Number(r.overdue_amount) > 0) badges.appendChild(badge('งวดค้าง ' + money(r.overdue_amount), 'bg-rose-50 text-rose-700'));
+      if (Number(r.unplanned_amount) > 0) badges.appendChild(badge('นอกแผน ' + money(r.unplanned_amount) + ' — ปรับแผน', 'bg-amber-50 text-amber-800'));
       var dates = ['ยืม ' + App.formatDateTh(r.lend_date)];
-      if (r.due_date) dates.push('นัดคืน ' + App.formatDateTh(r.due_date));
+      if (r.due_date && !r.has_plan) dates.push('นัดคืน ' + App.formatDateTh(r.due_date));
+      var nextLine = r.next_installment ? 'งวดถัดไป ' + r.next_installment.installment_no + '/' + r.next_installment.installment_count + ' · ' +
+        money(r.next_installment.remaining) + ' บาท · ครบ ' + App.formatDateTh(r.next_installment.due_date) : '';
       if (r.settled_date) dates.push('ปิด ' + App.formatDateTh(r.settled_date));
       var actions = el('div', { class: 'mt-2 flex flex-wrap justify-end gap-1' });
       function action(label, fn, cls) { actions.appendChild(el('button', { type: 'button', class: 'btn ' + (cls || 'btn-ghost'), 'aria-label': label + ' ' + r.debtor_name + ' ' + r.item_name, onclick: fn }, label)); }
@@ -309,6 +341,7 @@
         if (open) action('รับคืน', function () { openAction(r, 'COLLECT'); }, 'btn-secondary');
         action('ให้ยืมเพิ่ม', function () { openAction(r, 'LEND'); });
         action('ดอกเบี้ยรับ', function () { openAction(r, 'INTEREST'); });
+        if (open) action(r.has_plan ? 'ปรับแผนรับคืน' : 'แผนรับคืน', function () { openPlan(r); });
         if (open) action('ตัดหนี้สูญ', function () { openAction(r, 'WRITE_OFF'); }, 'btn-ghost text-rose-600');
       }
       action('แก้ไข', function () { openEdit(r); });
@@ -319,6 +352,7 @@
             el('p', { class: 'tx-wrap text-sm font-semibold', text: r.debtor_name }),
             el('p', { class: 'tx-wrap text-sm text-slate-700', text: r.item_name }),
             el('p', { class: 'tx-wrap text-xs text-slate-500', text: dates.join(' · ') + (r.owner_name ? ' · เงินของ' + r.owner_name : '') }),
+            nextLine ? el('p', { class: 'tx-wrap text-xs font-medium ' + (Number(r.overdue_amount) > 0 ? 'text-rose-700' : 'text-indigo-700'), text: nextLine }) : null,
             badges),
           el('div', { class: 'shrink-0 text-right' },
             el('p', { class: 'text-xs text-slate-500', text: 'คงค้าง' }),
@@ -373,6 +407,97 @@
       syncSubs();
     }
 
+    // ---------- ตัวกรอกแผนรับคืนรายงวด (ใช้ในหน้าต่างให้ยืมและแผนรับคืน) ----------
+
+    var planSeq = 0;
+    function addMonthsIso(firstIso, months) {
+      var p = firstIso.split('-').map(Number);
+      var idx = p[0] * 12 + (p[1] - 1) + months;
+      var y = Math.floor(idx / 12);
+      var m = idx - y * 12 + 1;
+      var last = new Date(y, m, 0).getDate();
+      return y + '-' + ('0' + m).slice(-2) + '-' + ('0' + Math.min(p[2], last)).slice(-2);
+    }
+
+    /** ตัวกรอกแผน: getTotal() = ยอดที่ต้องแบ่ง (บาท); คืน { input(), check(), reset(first) } */
+    function planEditor(box, getTotal) {
+      var n = ++planSeq;
+      var countId = 'rc-plan-count-' + n;
+      var firstId = 'rc-plan-first-' + n;
+      var everyId = 'rc-plan-every-' + n;
+      var count = el('input', { id: countId, type: 'number', min: '1', max: '120', step: '1', inputmode: 'numeric', class: 'field-input', value: '3' });
+      var first = el('input', { id: firstId, type: 'date', class: 'field-input' });
+      var every = el('select', { id: everyId, class: 'field-input' });
+      [[1, 'ทุกเดือน'], [2, 'ทุก 2 เดือน'], [3, 'ทุก 3 เดือน'], [6, 'ทุก 6 เดือน'], [12, 'ทุก 12 เดือน']].forEach(function (o) {
+        every.appendChild(el('option', { value: String(o[0]), text: o[1] }));
+      });
+      var table = el('div', { class: 'mt-2' });
+      var sumLine = el('p', { class: 'mt-1 text-sm', 'aria-live': 'polite' });
+      var amounts = [];
+      box.textContent = '';
+      box.appendChild(el('div', { class: 'space-y-2 rounded-xl border border-slate-200 p-3' },
+        el('div', { class: 'grid grid-cols-2 gap-2 sm:grid-cols-3' },
+          el('div', {}, el('label', { for: countId, class: 'field-label', text: 'จำนวนงวด *' }), count),
+          el('div', {}, el('label', { for: firstId, class: 'field-label', text: 'ครบกำหนดงวดแรก *' }), first),
+          el('div', { class: 'col-span-2 sm:col-span-1' }, el('label', { for: everyId, class: 'field-label', text: 'ความถี่' }), every)),
+        table, sumLine));
+
+      function totalSatang() { return Math.round((Number(getTotal()) || 0) * 100); }
+      function render() {
+        table.textContent = '';
+        sumLine.textContent = '';
+        var c = Math.floor(Number(count.value));
+        var total = totalSatang();
+        if (!(c >= 1 && c <= 120) || !first.value || total <= 0) { amounts = []; return; }
+        if (amounts.length !== c || amounts.reduce(function (a, b) { return a + b; }, 0) !== total) {
+          var base = Math.floor(total / c);
+          amounts = [];
+          for (var i = 0; i < c; i++) amounts.push(base);
+          amounts[c - 1] = total - base * (c - 1);
+        }
+        var ul = el('ul', { class: 'max-h-60 divide-y divide-slate-100 overflow-y-auto rounded-lg bg-slate-50 px-2' });
+        amounts.forEach(function (a, i) {
+          var inputId = 'rc-plan-amt-' + n + '-' + i;
+          var due = addMonthsIso(first.value, i * Number(every.value));
+          var amt = el('input', { id: inputId, type: 'number', min: '0.01', step: '0.01', inputmode: 'decimal', class: 'field-input w-32 text-right', value: (a / 100).toFixed(2) });
+          amt.addEventListener('change', function () {
+            amounts[i] = Math.round((Number(amt.value) || 0) * 100);
+            updateSum();
+          });
+          ul.appendChild(el('li', { class: 'flex items-center justify-between gap-2 py-1.5' },
+            el('label', { for: inputId, class: 'text-sm text-slate-700', text: 'งวด ' + (i + 1) + '/' + c + ' · ' + App.formatDateTh(due) }), amt));
+        });
+        table.appendChild(ul);
+        updateSum();
+      }
+      function updateSum() {
+        var sum = amounts.reduce(function (a, b) { return a + b; }, 0);
+        var ok = sum === totalSatang();
+        sumLine.className = 'mt-1 text-sm ' + (ok ? 'text-slate-600' : 'text-rose-700');
+        sumLine.textContent = 'รวม ' + money(sum / 100) + (ok ? ' บาท ตรงกับยอด' : ' บาท — ต้องเท่ากับ ' + money(totalSatang() / 100));
+      }
+      [count, first, every].forEach(function (x) { x.addEventListener('change', function () { amounts = []; render(); }); });
+      return {
+        refresh: function () { amounts = []; render(); },
+        reset: function (firstDate) { count.value = '3'; every.value = '1'; first.value = firstDate || ''; amounts = []; render(); },
+        check: function () {
+          var c = Math.floor(Number(count.value));
+          if (!(c >= 1 && c <= 120)) return 'จำนวนงวดต้องอยู่ระหว่าง 1–120';
+          if (!first.value) return 'กรุณาระบุวันครบกำหนดงวดแรก';
+          if (!amounts.length) return 'กรุณาระบุยอดเงินก่อนแบ่งงวด';
+          if (amounts.some(function (a) { return !(a > 0); })) return 'ยอดทุกงวดต้องมากกว่า 0';
+          if (amounts.reduce(function (a, b) { return a + b; }, 0) !== totalSatang()) return 'ยอดรวมทุกงวดต้องเท่ากับ ' + money(totalSatang() / 100) + ' บาท';
+          return '';
+        },
+        input: function () {
+          return { installment_count: Math.floor(Number(count.value)), first_due_date: first.value, every_months: Number(every.value),
+            amounts: amounts.map(function (a) { return (a / 100).toFixed(2); }) };
+        }
+      };
+    }
+
+    function nextMonthIso(fromIso) { return addMonthsIso(fromIso, 1); }
+
     function showFieldError(box, err) {
       box.textContent = errorText(err);
     }
@@ -399,9 +524,21 @@
         if (d) form.elements.debtor_name.value = d.debtor_name;
       }
       form.elements.lend_date.value = App.todayIso();
+      $('rc-lend-plan-on').checked = false;
+      syncLendPlan();
       $('rc-lend-dialog').showModal();
       form.elements.debtor_name.focus();
     }
+
+    var lendPlan = planEditor($('rc-lend-plan'), function () { return $('rc-lend-form').elements.amount.value; });
+    function syncLendPlan() {
+      var on = $('rc-lend-plan-on').checked;
+      $('rc-lend-plan').hidden = !on;
+      $('rc-lend-due-wrap').hidden = on; // มีแผน: วันนัดคืน = งวดสุดท้าย
+      if (on) lendPlan.reset(nextMonthIso($('rc-lend-form').elements.lend_date.value || App.todayIso()));
+    }
+    $('rc-lend-plan-on').addEventListener('change', syncLendPlan);
+    $('rc-lend-form').elements.amount.addEventListener('change', function () { if ($('rc-lend-plan-on').checked) lendPlan.refresh(); });
 
     $('rc-lend-form').addEventListener('submit', function (e) {
       e.preventDefault();
@@ -420,6 +557,12 @@
         from_sub_account_id: form.elements.from_sub_account_id.value, description: form.elements.description.value, note: form.elements.note.value
       };
       if (match) input.debtor_id = match.debtor_id; else input.debtor_name = name;
+      if ($('rc-lend-plan-on').checked) {
+        var planError = lendPlan.check();
+        if (planError) { errBox.textContent = planError; return; }
+        input.schedule = lendPlan.input();
+        input.due_date = '';
+      }
       var btn = $('rc-lend-save');
       App.setBusy(btn, true);
       submitLend(input, function (key) { return App.call('api_createReceivable', input, key, filtersForApi()); }).then(function (res) {
@@ -458,7 +601,13 @@
         fillSelect(form.elements.category_id, [['', '— เลือกหมวดหมู่ —']].concat(cats.map(function (c) { return [c.category_id, c.category_name]; })), value);
       }
       $('rc-act-note-label').textContent = meta.noteRequired ? 'เหตุผล *' : 'หมายเหตุ';
-      form.elements.amount.value = meta.fillOutstanding ? r.outstanding_amount : '';
+      var fill = meta.fillOutstanding ? Number(r.outstanding_amount) : 0;
+      if (action === 'COLLECT' && r.has_plan) {
+        // มีแผน: เติมยอดงวดที่ค้าง หรืองวดถัดไป
+        var planned = Number(r.overdue_amount) > 0 ? Number(r.overdue_amount) : (r.next_installment ? Number(r.next_installment.remaining) : fill);
+        fill = Math.min(fill, planned);
+      }
+      form.elements.amount.value = fill ? fill.toFixed(2) : '';
       form.elements.transaction_date.value = App.todayIso();
       $('rc-act-dialog').showModal();
       form.elements.amount.focus();
@@ -492,6 +641,48 @@
         App.toast(meta.title + ' บันทึกแล้ว', 'success');
         applyPage(res.page);
       }, function (err) { showFieldError(errBox, err); }).finally(function () { App.setBusy(btn, false); });
+    });
+
+    // ---------- แผนรับคืน ----------
+
+    var planDialogEditor = planEditor($('rc-plan-editor'), function () { return state.current ? state.current.outstanding_amount : 0; });
+    var submitPlan = App.createSubmitter();
+
+    function openPlan(r) {
+      state.current = r;
+      $('rc-plan-error').textContent = '';
+      $('rc-plan-title').textContent = r.has_plan ? 'ปรับแผนรับคืน' : 'แผนรับคืนรายงวด';
+      $('rc-plan-summary').textContent = r.debtor_name + ' · ' + r.item_name + ' · แบ่งจากยอดค้าง ' + money(r.outstanding_amount) + ' บาท';
+      $('rc-plan-cancel-plan').hidden = !r.has_plan;
+      var start = r.next_installment ? r.next_installment.due_date : nextMonthIso(App.todayIso());
+      planDialogEditor.reset(start < r.lend_date ? r.lend_date : start);
+      $('rc-plan-dialog').showModal();
+    }
+
+    $('rc-plan-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var err = planDialogEditor.check();
+      if (err) { $('rc-plan-error').textContent = err; return; }
+      var input = Object.assign({ receivable_id: state.current.receivable_id }, planDialogEditor.input());
+      var btn = $('rc-plan-save');
+      App.setBusy(btn, true);
+      submitPlan(input, function (key) { return App.call('api_setReceivablePlan', input, key, filtersForApi()); }).then(function (res) {
+        closeDialog('rc-plan-dialog');
+        App.toast('บันทึกแผนรับคืน ' + res.result.installments + ' งวดแล้ว', 'success');
+        applyPage(res.page);
+      }, function (er) { showFieldError($('rc-plan-error'), er); }).finally(function () { App.setBusy(btn, false); });
+    });
+
+    $('rc-plan-cancel-plan').addEventListener('click', function () {
+      var r = state.current;
+      App.confirm('ยกเลิกแผนรับคืนของ "' + r.item_name + '"? งวดที่ได้รับแล้วเก็บเป็นประวัติ ยอดค้างยังอยู่เหมือนเดิม', 'ยกเลิกแผน').then(function (ok) {
+        if (!ok) return;
+        App.call('api_cancelReceivablePlan', r.receivable_id, App.newKey(), filtersForApi()).then(function (res) {
+          closeDialog('rc-plan-dialog');
+          App.toast('ยกเลิกแผนรับคืนแล้ว', 'success');
+          applyPage(res.page);
+        }, function (er) { showFieldError($('rc-plan-error'), er); });
+      });
     });
 
     // ---------- แก้ไข ----------
@@ -548,6 +739,24 @@
         el('dt', { class: 'text-slate-500', text: 'ตัดหนี้สูญ' }), el('dd', { class: 'text-right font-medium', text: money(r.amount_written_off) }),
         el('dt', { class: 'text-slate-500', text: 'ดอกเบี้ยรับ' }), el('dd', { class: 'text-right font-medium', text: money(r.interest_received) }),
         el('dt', { class: 'font-medium', text: 'คงค้าง' }), el('dd', { class: 'text-right font-semibold text-indigo-700', text: money(r.outstanding_amount) })));
+      if (r.installments && r.installments.length) {
+        var SCHED_LABEL = { UNPAID: 'ยังไม่ได้รับ', PARTIAL: 'ได้รับบางส่วน', PAID: 'ได้รับครบ', CANCELLED: 'ยกเลิก' };
+        var tbl = el('table', { class: 'w-full text-sm' });
+        tbl.appendChild(el('caption', { class: 'mb-1 text-left text-sm font-medium text-slate-700', text: 'งวดรับคืน' }));
+        tbl.appendChild(el('thead', {}, el('tr', { class: 'text-left text-xs text-slate-500' },
+          el('th', { class: 'py-1 font-medium', text: 'งวด / ครบกำหนด' }), el('th', { class: 'py-1 text-right font-medium', text: 'ยอด' }),
+          el('th', { class: 'py-1 text-right font-medium', text: 'คงเหลือ' }), el('th', { class: 'py-1 pl-2 font-medium', text: 'สถานะ' }))));
+        var tb = el('tbody', { class: 'divide-y divide-slate-100' });
+        r.installments.forEach(function (x) {
+          tb.appendChild(el('tr', { class: x.schedule_status === 'CANCELLED' ? 'text-slate-400' : '' },
+            el('td', { class: 'py-1.5', text: x.installment_no + '/' + x.installment_count + ' · ' + App.formatDateTh(x.due_date) }),
+            el('td', { class: 'py-1.5 text-right', text: money(x.amount_due) }),
+            el('td', { class: 'py-1.5 text-right', text: money(x.remaining_amount) }),
+            el('td', { class: 'py-1.5 pl-2 ' + (x.is_overdue ? 'text-rose-700' : ''), text: (SCHED_LABEL[x.schedule_status] || x.schedule_status) + (x.is_overdue ? ' · เกินกำหนด' : '') })));
+        });
+        tbl.appendChild(tb);
+        body.appendChild(el('div', { class: 'overflow-x-auto' }, tbl));
+      }
       var ul = el('ul', { class: 'divide-y divide-slate-100' });
       h.transactions.forEach(function (t) {
         var label = (t.reversal_of ? 'กลับรายการ' : (TX_LABELS[t.transaction_type] || t.transaction_type));
@@ -672,13 +881,15 @@
 
     $('rc-csv').addEventListener('click', function () {
       if (!state.data) return;
-      var head = ['รหัส', 'ผู้ยืม', 'รายการ', 'เจ้าของเงิน', 'วันที่ให้ยืม', 'วันนัดคืน', 'ให้ยืมรวม', 'รับคืนแล้ว', 'ตัดหนี้สูญ', 'คงค้าง', 'ดอกเบี้ยรับ', 'สถานะ', 'เกินกำหนด (วัน)', 'อายุหนี้', 'วันที่ปิดยอด', 'หมายเหตุ'];
+      var head = ['รหัส', 'ผู้ยืม', 'รายการ', 'เจ้าของเงิน', 'วันที่ให้ยืม', 'วันนัดคืน', 'ให้ยืมรวม', 'รับคืนแล้ว', 'ตัดหนี้สูญ', 'คงค้าง', 'ดอกเบี้ยรับ', 'สถานะ', 'เกินกำหนด (วัน)', 'อายุหนี้', 'วันที่ปิดยอด', 'งวดที่ได้รับครบ', 'งวดถัดไป', 'ครบกำหนดงวดถัดไป', 'ยอดงวดถัดไป', 'หมายเหตุ'];
       var agingLabel = {};
       AGING.forEach(function (a) { agingLabel[a[0]] = a[1]; });
       var rows = [head].concat(state.data.rows.map(function (r) {
         return [r.receivable_id, r.debtor_name, r.item_name, r.owner_name, r.lend_date, r.due_date, Number(r.amount_lent), Number(r.amount_collected),
           Number(r.amount_written_off), Number(r.outstanding_amount), Number(r.interest_received), (STATUS[r.receivable_status] || {}).label || r.receivable_status,
-          r.days_overdue, Number(r.outstanding_amount) > 0 ? agingLabel[r.aging] : '', r.settled_date, r.note];
+          r.days_overdue, Number(r.outstanding_amount) > 0 ? agingLabel[r.aging] : '', r.settled_date,
+          r.has_plan ? r.paid_installments + '/' + r.installment_total : '', r.next_installment ? r.next_installment.installment_no + '/' + r.next_installment.installment_count : '',
+          r.next_installment ? r.next_installment.due_date : '', r.next_installment ? Number(r.next_installment.remaining) : '', r.note];
       }));
       var csv = rows.map(function (row) { return row.map(csvCell).join(','); }).join('\r\n');
       var url = URL.createObjectURL(new Blob(['﻿', csv], { type: 'text/csv;charset=utf-8' }));

@@ -154,6 +154,7 @@ var Projection = (function () {
     refreshNames('Budgets', Database.readAll('Budgets'));
     refreshNames('BudgetCategories', Database.readAll('BudgetCategories'));
     refreshNames('Receivables', Database.readAll('Receivables'));
+    refreshNames('ReceivableSchedules', Database.readAll('ReceivableSchedules'));
 
     return report;
   }

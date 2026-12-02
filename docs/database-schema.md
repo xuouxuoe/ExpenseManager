@@ -83,6 +83,7 @@ Transactions: `from_account_id`/`from_account_name` และ `to_account_id`/`t
 | ApiDrafts | หนึ่งร่างรายการจาก Integration API รอยืนยัน | Workflow (อนุมัติ 2026-11-27) |
 | Debtors | หนึ่งผู้ยืม (ลูกหนี้) | Master (อนุมัติ 2026-12-02) |
 | Receivables | หนึ่งก้อนเงินให้ยืม | Pivot-ready / derived จาก Transactions (อนุมัติ 2026-12-02) |
+| ReceivableSchedules | หนึ่งงวดของแผนรับคืน | Pivot-ready / derived (อนุมัติ 2026-12-02) |
 | Pivot_Saving / Pivot_Payment / Pivot_Transactions | — | รายงาน ไม่ใช่ข้อมูลต้นฉบับ |
 
 ## 3. Canonical headers
@@ -107,6 +108,7 @@ ApiClients: client_id, client_name, actor_id, key_hash, scopes, allowed_channel_
 ApiDrafts: draft_id, client_id, actor_id, channel_user_id, draft_status, draft_json, confirm_token_hash, transaction_id, error_code, expires_at, created_at, updated_at
 Debtors: debtor_id, debtor_name, is_active, note, created_at, updated_at
 Receivables: receivable_id, lend_date, debtor_id, debtor_name, owner_id, owner_name, item_name, description, due_date, amount_lent, amount_collected, amount_written_off, outstanding_amount, receivable_status, is_overdue, settled_date, note, created_at, updated_at
+ReceivableSchedules: receivable_schedule_id, receivable_id, debtor_id, debtor_name, owner_id, owner_name, item_name, installment_no, installment_count, due_date, due_month, amount_due, amount_collected, remaining_amount, schedule_status, is_overdue, collected_date, is_cancelled, note, created_at, updated_at
 ```
 
 จำนวนคอลัมน์: Accounts 15, SubAccounts 6, Owners 5, Categories 8, Transactions 27, PaymentPlans 26, PaymentSchedules 40, Reservations 9, PaymentAllocations 5, Settings 4, AuditLogs 8, OperationJournal 10, Budgets 14, BudgetCategories 5, BudgetReservations 8, ApiClients 11, ApiDrafts 12
@@ -428,6 +430,25 @@ Receivables: receivable_id, lend_date, debtor_id, debtor_name, owner_id, owner_n
 | Receivables | settled_date | Date | DERIVED | วันที่ยอดค้างเป็น 0 |
 | Receivables | note | Text(1000) | INPUT | |
 | Receivables | created_at / updated_at | Timestamp | SYS | updated_at เปลี่ยนเมื่อแก้ข้อมูลหรือค่า derived เปลี่ยน |
+
+### 4.14 ReceivableSchedules (อนุมัติ 2026-12-02, docs/receivables-plan.md §10)
+
+สร้างอัตโนมัติเมื่อตั้งแผนรับคืนครั้งแรก
+
+| Table | Column | Type | Kind | หมายเหตุ |
+|---|---|---|---|---|
+| ReceivableSchedules | receivable_schedule_id | ID | KEY | running number |
+| ReceivableSchedules | receivable_id | ID | FK → Receivables | |
+| ReceivableSchedules | debtor_id / debtor_name, owner_id / owner_name, item_name | ID / Text | PROJ | คัดลอกจาก Receivables (refresh เมื่อเปลี่ยนชื่อ) |
+| ReceivableSchedules | installment_no / installment_count | Integer | INPUT | งวดที่ / จำนวนงวดของแผนนั้น (ห้าม SUM installment_count) |
+| ReceivableSchedules | due_date / due_month | Date / Integer YYYYMM | INPUT | วันครบกำหนด (เกินสิ้นเดือนใช้วันสุดท้าย) และปีเดือนสำหรับ Pivot |
+| ReceivableSchedules | amount_due | Money | INPUT | ยอดเงินต้นตามแผน (ผลรวมงวดที่ไม่ยกเลิก = ยอดที่วางแผน); ปรับแผนแล้วงวดที่ได้รับบางส่วนลดเท่ายอดที่ได้รับ |
+| ReceivableSchedules | amount_collected / remaining_amount | Money | DERIVED | ยอดรับคืน + ตัดหนี้สูญ ตัดเข้างวดแบบงวดเก่าก่อน |
+| ReceivableSchedules | schedule_status | Enum | DERIVED | UNPAID, PARTIAL, PAID, CANCELLED |
+| ReceivableSchedules | is_overdue / collected_date | Boolean / Date | DERIVED | ยังค้างและเลย due_date / วันที่งวดได้รับครบ |
+| ReceivableSchedules | is_cancelled | Boolean | SYS | TRUE เมื่อยกเลิกจากการปรับ/ยกเลิกแผน (เก็บเป็นประวัติ ไม่นับยอด) |
+| ReceivableSchedules | note | Text(1000) | INPUT | |
+| ReceivableSchedules | created_at / updated_at | Timestamp | SYS | |
 
 ## 5. Projection map
 

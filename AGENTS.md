@@ -220,6 +220,7 @@
 | ApiDrafts | หนึ่งร่างรายการจาก Integration API ที่รอผู้ใช้ยืนยัน (อนุมัติ 2026-11-27; เก็บเฉพาะ hash ของ confirm token) |
 | Debtors | หนึ่งผู้ยืม (ลูกหนี้; อนุมัติ 2026-12-02 — ไม่เก็บเลขบัตร/เบอร์/เลขบัญชี) |
 | Receivables | หนึ่งก้อนเงินให้ยืม (อนุมัติ 2026-12-02; ยอดคำนวณจาก Transactions LEND/COLLECT/WRITE_OFF ดู docs/receivables-plan.md) |
+| ReceivableSchedules | หนึ่งงวดของแผนรับคืนเงินจากลูกหนี้ (อนุมัติ 2026-12-02; เงินต้นเท่านั้น ตัดยอดรับคืนแบบงวดเก่าก่อน) |
 | Pivot_Saving / Pivot_Payment / Pivot_Transactions | รายงาน |
 
 ### 7.1 Canonical headers (เรียงตามลำดับ) — อนุมัติแล้ว 2026-11-25
@@ -244,6 +245,7 @@ ApiClients: client_id, client_name, actor_id, key_hash, scopes, allowed_channel_
 ApiDrafts: draft_id, client_id, actor_id, channel_user_id, draft_status, draft_json, confirm_token_hash, transaction_id, error_code, expires_at, created_at, updated_at
 Debtors: debtor_id, debtor_name, is_active, note, created_at, updated_at
 Receivables: receivable_id, lend_date, debtor_id, debtor_name, owner_id, owner_name, item_name, description, due_date, amount_lent, amount_collected, amount_written_off, outstanding_amount, receivable_status, is_overdue, settled_date, note, created_at, updated_at
+ReceivableSchedules: receivable_schedule_id, receivable_id, debtor_id, debtor_name, owner_id, owner_name, item_name, installment_no, installment_count, due_date, due_month, amount_due, amount_collected, remaining_amount, schedule_status, is_overdue, collected_date, is_cancelled, note, created_at, updated_at
 ```
 
 รายละเอียด type, ความหมาย และ Kind ของทุกคอลัมน์อยู่ใน docs/database-schema.md ซึ่งต้องตรงกับรายการนี้เสมอ
