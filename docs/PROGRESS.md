@@ -1,5 +1,9 @@
 # Progress — authoritative current status
 
+## Git push receivables + งบทริป/งบแผน — 2026-12-02
+
+ผู้ใช้สั่ง push: commit d0db888 (rename label) แล้ว git push origin main แบบ fast-forward b3f143f→d0db888 (รวม 753eb64 ลูกหนี้) ตรวจ remote SHA ตรง local; ไม่มี force push. ยังไม่ clasp push/deploy จึงยังไม่ได้ทดสอบบน Apps Script /dev
+
 ## Rename label งบทริป → งบทริป/งบแผน — 2026-12-02
 
 Status: DONE (local). ผู้ใช้สั่งแก้ข้อความ: หน้าเว็บ (งบใช้จ่าย, รายการ, รายงาน, คู่มือ API), ข้อความ error ของงบ, LINE help และ AI-USER-GUIDE + build:help; ไม่เปลี่ยนชื่อในโค้ด/comment/schema (budget_kind = EVENT เดิม). npm test 380/380; preview หน้า งบใช้จ่าย แสดงข้อความใหม่. ยังไม่ commit/push

@@ -1,5 +1,9 @@
 # Handover
 
+## Git push receivables + งบทริป/งบแผน — 2026-12-02
+
+ผู้ใช้สั่ง push: commit d0db888 (rename label) แล้ว git push origin main แบบ fast-forward b3f143f→d0db888 (รวม 753eb64 ลูกหนี้) ตรวจ remote SHA ตรง local; ไม่มี force push. ยังไม่ clasp push/deploy จึงยังไม่ได้ทดสอบบน Apps Script /dev
+
 ## Receivables (ลูกหนี้ / เงินให้ยืม) — 2026-12-02
 
 สถานะ TESTING (local). พัฒนา R1–R3 ตาม docs/receivables-plan.md ที่ผู้ใช้อนุมัติ: npm test 380/380 PASS และ browser preview ผ่าน. ยังไม่ commit/push/clasp push. ขั้นถัดไป: ผู้ใช้ตรวจ diff → อนุญาต commit/push → clasp push แล้วทดสอบบน /dev ด้วย DB_TARGET=TEST (ชีต Debtors/Receivables สร้างเองเมื่อบันทึกครั้งแรก; header Transactions ต่อท้าย 3 คอลัมน์เมื่อเขียนครั้งถัดไป) ห้ามบันทึกลูกหนี้บน Production ก่อน deploy โค้ดใหม่. ยังไม่ทำ R4 (LINE/AI, งวดรับคืน)
