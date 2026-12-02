@@ -1,5 +1,9 @@
 # Progress — authoritative current status
 
+## ย้ายเมนูลูกหนี้ — 2026-12-02
+
+Status: DONE (local). ผู้ใช้สั่งย้ายเมนูลูกหนี้ไว้ข้างแผนชำระ: Index.html เมนูหลัก "ลูกหนี้" ถัดจาก "แผนชำระ" (เอาออกจาก "เพิ่มเติม"), AI-USER-GUIDE + build:help. npm test 380/380; preview desktop ลำดับเมนูถูกและ active ถูก, mobile ไม่มี horizontal scroll. ยังไม่ commit/push/clasp push
+
 ## clasp push receivables + งบทริป/งบแผน — 2026-12-02
 
 ผู้ใช้สั่ง clasp push: สำรองโค้ด Apps Script ก่อน push (44 ไฟล์ ต่างจาก local เฉพาะ 15 runtime files ของ 753eb64/d0db888, appsscript.json เท่ากัน) แล้ว clasp push HEAD 25e5285 สำเร็จ; isolated pull หลัง push 46/46 ไฟล์เท่ากับ local (เพิ่ม ReceivableService.gs, PageReceivables.html). ไม่สร้าง/อัปเดต deployment. ข้อควรระวัง: LINE gateway ใช้ library development HEAD จึงได้โค้ดใหม่ทันที; ต้องตรวจ DB_TARGET=TEST ก่อนทดสอบลูกหนี้บน /dev และห้ามบันทึกลูกหนี้บน Production ก่อน deploy versioned. ยังไม่ได้ทดสอบบน /dev
