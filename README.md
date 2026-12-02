@@ -2,6 +2,10 @@
 
 ระบบบันทึกรายรับรายจ่ายส่วนตัว/ครอบครัว บน Google Apps Script + Google Sheets
 
+ผู้ช่วยแนะนำการใช้งาน: **เพิ่มเติม → สอบถาม AI** คัดลอกคู่มือสาธารณะทั้งฉบับในครั้งเดียว แล้ววางใน ChatGPT/Gemini/Claude เอง ไม่มี AI API หรือข้อมูลผู้ใช้ใน Prompt. ต้นฉบับ: [docs/AI-USER-GUIDE.md](docs/AI-USER-GUIDE.md)
+
+เมื่อเปลี่ยน UI/ฟังก์ชัน ให้อัปเดตคู่มือและรัน `npm run build:help` (หรือ `npm run build`) เพื่อสร้าง `AiHelpContent.html`; `npm run check:help` และ `npm test` ตรวจความตรงกัน. Apps Script ใช้ HTML ที่สร้างไว้ผ่าน include whitelist; `.claspignore` ส่ง root HTML และไม่ส่ง Markdown/log. ไม่มี web bundler หรือ runtime fetch ของ Markdown. ก่อนเผยแพร่ที่ได้รับอนุญาตต้อง build และ tests ผ่านก่อน; การ build ไม่ deploy. ประวัติงาน: [DEVELOPMENT-LOG.md](DEVELOPMENT-LOG.md)
+
 - ข้อกำหนดโครงการ: [AGENTS.md](AGENTS.md)
 - เอกสารออกแบบ: [docs/](docs/) — database-schema, business-rules, system-architecture, development-plan, test-plan
 - สถานะ ณ 2026-11-30: ระบบหลัก งบประมาณ LINE/Telegram, AI หลาย provider/โควตา และ LINE Rich Menu A/B/C มีโค้ดแล้ว; `npm test` ผ่าน 345/345 กรณี (Google services จำลอง) โค้ด HEAD บน Apps Script ตรวจเทียบครบ 42 ไฟล์ ผู้ใช้ยืนยันว่ากรณีข้อมูล Confirm/Sheet ตรงกันหลังแพตช์บน TEST แล้ว; การทดสอบ native LINE ทุกเส้นทาง/schema/concurrency/quota บน Google ยังไม่ครบ และยังไม่ได้อัปเดต Production Deployment ด้วยงาน LINE รุ่นนี้ ดู [สถานะล่าสุด](docs/PROGRESS.md) และ [ผลทดสอบ](docs/TEST_REPORT.md)

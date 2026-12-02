@@ -554,6 +554,13 @@ AI ต้องแปลงข้อมูลให้อยู่ในรู�
 
 ## 18. Definition of Done
 
+### Public AI help guide (One-Click AI Help Assistant)
+
+- ทุกครั้งที่เพิ่ม แก้ไข หรือลบฟังก์ชัน เปลี่ยนชื่อเมนู ตำแหน่งปุ่ม หรือขั้นตอนใช้งาน ต้องตรวจสอบและอัปเดต `docs/AI-USER-GUIDE.md` ให้ตรงกับ source/หน้าจอจริงก่อนจบงาน; การตรวจคู่มือเป็นส่วนหนึ่งของ Definition of Done ห้ามอ้างฟังก์ชันที่ยังไม่มี
+- คู่มือนี้เป็น public allowlisted content เท่านั้น: ห้ามคัดลอก AGENTS.md, DEVELOPMENT-LOG.md, credentials, environment variables, ข้อมูลส่วนตัว หรือข้อมูลการเงินจริงลง Prompt
+- หลังแก้คู่มือ รัน `npm run build:help` เพื่อสร้าง `AiHelpContent.html` (ห้ามแก้ generated file ด้วยมือ) และ `npm run check:help`; `npm test` ตรวจ freshness ก่อนทดสอบ. ก่อนการเผยแพร่ที่ผู้ใช้อนุญาต ต้อง `npm run build` + tests ผ่าน และตรวจว่า runtime root HTML ถูกส่งตาม `.claspignore`; ห้าม deploy เพื่อทดสอบ build โดยพลการ
+- อัปเดต `DEVELOPMENT-LOG.md` ทุกช่วงงาน: วันที่ สถานะ งานเสร็จ ไฟล์ที่แก้ ปัญหา/วิธีแก้ ผลทดสอบ งานคงเหลือ และขั้นตอนถัดไป; เก็บ log นี้เฉพาะนักพัฒนา ไม่รวมในหน้าเว็บ/Prompt
+
 งานจะถือว่าเสร็จเมื่อ:
 
 - ทำงานตรงตามความต้องการ

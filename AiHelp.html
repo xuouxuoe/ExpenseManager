@@ -1,0 +1,100 @@
+<dialog id="ai-help-dialog" class="w-[min(32rem,calc(100vw-1.5rem))] rounded-2xl p-0 shadow-xl" aria-labelledby="ai-help-title" aria-describedby="ai-help-description">
+  <div class="flex max-h-[88vh] flex-col">
+    <div class="flex items-center justify-between gap-2 border-b border-slate-200 px-5 py-4">
+      <h2 id="ai-help-title" class="text-base font-semibold">ผู้ช่วยแนะนำการใช้งาน AI</h2>
+      <button id="ai-help-close" type="button" class="btn btn-ghost shrink-0" aria-label="ปิดผู้ช่วยแนะนำการใช้งาน AI">✕</button>
+    </div>
+    <div class="space-y-4 overflow-y-auto px-5 py-4">
+      <p id="ai-help-description" class="text-sm text-slate-600">คัดลอกคู่มือพร้อมคำสั่ง แล้ววางใน ChatGPT, Gemini หรือ Claude เมื่อ AI แจ้งว่าพร้อม คุณพิมพ์ถามวิธีใช้งานได้ทันที</p>
+      <p class="rounded-xl bg-indigo-50 px-3 py-2 text-sm text-indigo-800">คัดลอกเฉพาะคู่มือการใช้งาน ไม่มีข้อมูลบัญชีหรือรายการเงินจริง และไม่เรียก AI API</p>
+      <button id="ai-help-copy" type="button" class="btn btn-primary w-full" autofocus>คัดลอกคำสั่งสำหรับ AI</button>
+      <p id="ai-help-status" role="status" aria-live="polite" aria-atomic="true" class="min-h-[2.75rem] text-sm text-slate-600"></p>
+      <div>
+        <p class="mb-2 text-sm font-medium">เปิด AI แล้ววางข้อความที่คัดลอก</p>
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" aria-label="เปิด ChatGPT ในแท็บใหม่">ChatGPT ↗</a>
+          <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" aria-label="เปิด Gemini ในแท็บใหม่">Gemini ↗</a>
+          <a href="https://claude.ai/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" aria-label="เปิด Claude ในแท็บใหม่">Claude ↗</a>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500">การเปิด AI ไม่ส่งข้อความให้อัตโนมัติ กรุณาวางคู่มือเอง และอย่าส่งรหัสผ่าน API key, token หรือข้อมูลส่วนตัวในแชต</p>
+    </div>
+    <div class="flex justify-end border-t border-slate-200 px-5 py-3">
+      <button id="ai-help-done" type="button" class="btn btn-secondary">ปิด</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  (function () {
+    var dialog = document.getElementById('ai-help-dialog');
+    var openButton = document.getElementById('nav-ai-help');
+    var copyButton = document.getElementById('ai-help-copy');
+    var status = document.getElementById('ai-help-status');
+    var copying = false;
+
+    function message(text, failed) {
+      status.textContent = text;
+      status.className = 'min-h-[2.75rem] text-sm ' + (failed ? 'text-rose-700' : 'text-emerald-700');
+    }
+
+    function legacyCopy(text) {
+      var active = document.activeElement;
+      var field = document.createElement('textarea');
+      field.value = text;
+      field.readOnly = true;
+      field.setAttribute('aria-label', 'คำสั่งสำหรับ AI ชั่วคราว');
+      field.style.cssText = 'position:fixed;top:0;left:-9999px;opacity:0;font-size:16px;';
+      // Must be inside the open modal: browsers keep focus out of inert background content.
+      dialog.appendChild(field);
+      try {
+        field.focus();
+        field.select();
+        field.setSelectionRange(0, text.length);
+        return document.execCommand('copy') === true;
+      } finally {
+        field.remove();
+        if (active && active.focus) active.focus();
+      }
+    }
+
+    async function copyGuide() {
+      if (copying) return;
+      copying = true;
+      copyButton.setAttribute('aria-busy', 'true');
+      status.textContent = '';
+      try {
+        var text = JSON.parse(document.getElementById('ai-help-content').textContent);
+        if (typeof text !== 'string' || !text.trim()) throw new Error('Missing guide');
+        var copied = false;
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          try { await navigator.clipboard.writeText(text); copied = true; }
+          catch (error) { /* Fall back to the browser copy command below. */ }
+        }
+        if (!copied) copied = legacyCopy(text);
+        if (!copied) throw new Error('Copy denied');
+        message('คัดลอกสำเร็จแล้ว เปิด AI แล้ววางข้อความ จากนั้นพิมพ์ถามวิธีใช้งานได้เลย', false);
+      } catch (error) {
+        message('ยังคัดลอกไม่สำเร็จ กรุณาอนุญาตการคัดลอกในเบราว์เซอร์ แล้วกดคัดลอกอีกครั้ง', true);
+      } finally {
+        copying = false;
+        copyButton.removeAttribute('aria-busy');
+      }
+    }
+
+    openButton.addEventListener('click', function () {
+      status.textContent = '';
+      if (!dialog.open) dialog.showModal();
+    });
+    copyButton.addEventListener('click', copyGuide);
+    ['ai-help-close', 'ai-help-done'].forEach(function (id) {
+      document.getElementById(id).addEventListener('click', function () { dialog.close(); });
+    });
+    dialog.addEventListener('click', function (event) {
+      if (event.target !== dialog) return;
+      var rect = dialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+    });
+    dialog.addEventListener('close', function () { document.getElementById('nav-more-toggle').focus(); });
+  })();
+</script>

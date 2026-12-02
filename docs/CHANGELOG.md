@@ -1,5 +1,9 @@
 # LINE enhancement changelog
 
+## 2026-12-02 — AI Help / pending push verification
+
+- เตรียมเมนูสอบถาม AI และ public guide แบบคัดลอกทั้งฉบับ, generated runtime HTML และ tests; build/freshness ผ่าน, regression 366/367. Browser acceptance ยังรอ. ผู้ใช้อนุญาต push แล้ว แต่ติดสิทธิ์ Git metadata และ remote connectivity; ยังไม่ commit/push/deploy.
+
 ## 2026-12-02 — navigation dropdown
 
 - รวมเชื่อมต่อภายนอก แม่แบบ LINE คู่มือเชื่อมต่อ และคู่มือ API ใต้ปุ่มเพิ่มเติม; active state, keyboard, outside click และ panel ไม่ถูกตัดบนจอเล็ก. แก้ Index/Scripts/Styles เท่านั้นใน runtime; local only. Preview ผ่าน; full tests 358/359 (dev-server reload ติด EACCES).

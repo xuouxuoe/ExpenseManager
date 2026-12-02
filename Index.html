@@ -40,6 +40,7 @@
             <li><a href="#line-templates" target="_self" class="nav-more-link" data-nav="line-templates">แม่แบบ LINE</a></li>
             <li><a href="#connect-guide" target="_self" class="nav-more-link" data-nav="connect-guide">คู่มือเชื่อมต่อ</a></li>
             <li><a href="#api-guide" target="_self" class="nav-more-link" data-nav="api-guide">คู่มือ API</a></li>
+            <li><button id="nav-ai-help" type="button" class="nav-more-link w-full text-left" aria-haspopup="dialog" aria-controls="ai-help-dialog">สอบถาม AI</button></li>
           </ul>
         </div>
       </nav>
@@ -93,6 +94,8 @@
       </form>
     </dialog>
 
+    <?!= include('AiHelpContent'); ?>
+    <?!= include('AiHelp'); ?>
     <script>App.startRouter('transactions');</script>
   </body>
 </html>

@@ -1,5 +1,13 @@
 # Progress — authoritative current status
 
+## Push pending changes — 2026-12-02
+
+Status: BLOCKED. ผู้ใช้อนุญาต push งานค้างแล้ว (แทนข้อห้าม push ของงานก่อนหน้า). ตรวจ main/origin main ในเครื่องเท่ากัน; งาน AI Help ยังไม่ commit. npm run build ผ่าน; npm test 366 PASS/1 FAIL จาก 367; git diff --check ผ่าน. git add ถูกปฏิเสธสิทธิ์สร้าง .git/index.lock; git fetch ถูกปฏิเสธเขียน FETCH_HEAD; git ls-remote ล้มเหลว getaddrinfo() thread failed to start. ยังไม่ commit/push GitHub หรือ Apps Script; ไม่ deploy. งาน AI Help คง TESTING และยังรอ browser acceptance.
+
+## One-Click AI Help Assistant — 2026-12-02
+
+Status: TESTING. เขียนคู่มือจาก source และเพิ่ม modal สอบถาม AI + static prompt จาก docs/AI-USER-GUIDE.md พร้อม build/freshness/security/clipboard tests แล้ว; รอผล local browser/full regression. no AI API/no real data/no commit/push/deploy. รายละเอียด: DEVELOPMENT-LOG.md.
+
 ## Navigation dropdown — 2026-12-02
 
 Status: DONE (local UI). รวม 4 หน้าใต้ปุ่มเพิ่มเติมใน Index/Scripts/Styles. Browser preview ผ่าน: เปิด/ปิด เลือกทุกหน้า active state กลับเมนูหลัก คลิกภายนอก ArrowDown/Escape และ 375px ไม่มีเมนูถูกตัด; console error 0. npm test 358/359; dev-server reload test ติด Preview request failed: EACCES (environment). ไม่แก้ backend/ข้อมูล; ยังไม่ push/deploy หรือทดสอบ /dev.

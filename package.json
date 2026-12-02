@@ -3,6 +3,10 @@
   "private": true,
   "description": "Expense Manager V2 (Google Apps Script) — local unit tests only; runtime code is pushed with clasp",
   "scripts": {
+    "build": "node tools/build-ai-help.js",
+    "build:help": "node tools/build-ai-help.js",
+    "check:help": "node tools/build-ai-help.js --check",
+    "pretest": "node tools/build-ai-help.js --check",
     "test": "node --test tests/*.test.js",
     "dev": "node tests/dev-server.js 5178"
   },

@@ -1,5 +1,13 @@
 # Handover
 
+## Push pending changes — 2026-12-02
+
+BLOCKED: ผู้ใช้สั่ง push งานค้างแล้ว; คำสั่งนี้อนุญาต push แทนข้อจำกัดในบันทึกก่อนหน้า. main/origin main ในเครื่องเท่ากันที่ f0ddfe6 แต่ตรวจ remote สดไม่ได้. Build ผ่าน; regression 366/367; diff check ผ่าน. git add สร้าง .git/index.lock ไม่ได้ (Permission denied), fetch เขียน FETCH_HEAD ไม่ได้, ls-remote ล้มเหลว getaddrinfo() thread failed to start. ไม่มี commit/push/deploy รอบนี้. ทำต่อใน session ที่เขียน Git metadata และเชื่อม GitHub ได้: ตรวจ diff/status อีกครั้ง, ตรวจ failure, commit งาน AI Help พร้อมเอกสาร แล้ว push; ถ้าส่ง Apps Script HEAD ให้ตรวจเป้าหมาย/backup remote ก่อนและ pull แยกตรวจหลังส่งตามขั้นตอนเดิม. Browser acceptance ยังไม่ผ่าน ห้ามเปลี่ยนงาน AI Help เป็น DONE.
+
+## One-Click AI Help Assistant — 2026-12-02
+
+IN_PROGRESS; ผู้ใช้สั่ง modal ในเพิ่มเติม คัดลอกคู่มือทั้งฉบับ one click โดยไม่เรียก AI API; build จาก docs/AI-USER-GUIDE.md เป็น static root HTML สำหรับ GAS. งาน dropdown เดิมค้างใน Index/Scripts/Styles/docs CHANGELOG ต้องรักษาไว้. ห้าม commit/push/deploy/DB จริง. ดู DEVELOPMENT-LOG.md.
+
 ## Navigation dropdown — 2026-12-02
 
 Status: DONE (local UI). Index.html รวม integrations/line-templates/connect-guide/api-guide ใต้เพิ่มเติม; แถวหลักเลื่อนแนวนอนและ dropdown อยู่นอก overflow. Scripts.html จัด expanded/focus/ArrowDown/Escape/outside click/route active; Styles.html คุม panel และ focus contrast. Preview ผ่านทั้ง 4 ลิงก์/กลับหน้าหลัก/375px/keyboard/close; console error 0. npm test 358/359 (dev-server.test.js ติด localhost EACCES). ไม่แก้ backend/ข้อมูล; ยังไม่ push/deploy หรือทดสอบ /dev. เก็บข้อจำกัดไว้ ไม่ต้องแก้ business code เพื่อหลบ sandbox.

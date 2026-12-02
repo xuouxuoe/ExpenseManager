@@ -1,0 +1,21 @@
+# Development log
+
+## 2026-12-02 — Push request
+
+- Status: BLOCKED (push); งาน AI Help ยัง TESTING.
+- ผู้ใช้อนุญาต push งานค้างแล้ว แทนข้อห้าม push ของรอบพัฒนาเดิม.
+- Build/freshness PASS; AI Help tests 8/8 PASS; full tests 366/367; git diff --check PASS.
+- git add สร้าง .git/index.lock ไม่ได้ (Permission denied); fetch เขียน FETCH_HEAD ไม่ได้; ls-remote ล้มเหลว getaddrinfo() thread failed to start.
+- ยังไม่มี commit/push/deploy รอบนี้. ต้องทำต่อใน session ที่เขียน Git metadata และเชื่อม GitHub ได้; browser acceptance ยังรอ.
+
+## 2026-12-02 — One-Click AI Help Assistant
+
+- Status: TESTING
+- ตรวจ Git: มีงาน dropdown เดิมค้างใน Index.html, Scripts.html, Styles.html, docs/CHANGELOG.md; รักษาการแก้ไขเดิม ไม่ commit/push/deploy
+- แผน: ตรวจหน้าจอ/คู่มือ → เขียน docs/AI-USER-GUIDE.md จาก source จริง → build static content สำหรับ GAS → เพิ่ม modal และเมนู → ทดสอบ clipboard/fallback/ลิงก์/desktop/mobile/security/build/regression → อัปเดตเอกสาร
+- งานเสร็จ: ตรวจ stack, include whitelist, .claspignore, preview port 5178 และ memory docs; ทบทวนคู่มือ LINE เดิมและหน้าระบบ
+- ไฟล์ที่เกี่ยวข้อง: AGENTS.md, docs/AI-USER-GUIDE.md, Index.html, Scripts.html, Code.gs, AiHelp.html, AiHelpContent.html, tools/build-ai-help.js, package.json, tests/ai-help.test.js และ memory docs
+- ปัญหาที่ทราบ: Markdown ใน docs ไม่ใช่ GAS runtime; build static JSON ใน root HTML และตรวจ freshness แทน fetch ไฟล์; full tests รอบก่อนมี dev-server localhost EACCES
+- งานพัฒนาเสร็จ: modal + เมนู, Clipboard API/fallback ที่ตรวจผล, ลิงก์ AI ไม่มี query/prompt, คู่มือ public จาก source, builder และ freshness check, กฎ AGENTS/README, tests ด้านเนื้อหา/การคัดลอก/ความปลอดภัย/การประกอบ GAS
+- ผลทดสอบ: เริ่ม targeted tests/build; ยังไม่สรุปผล
+- งานคงเหลือ/ขั้นตอนถัดไป: ตรวจ browser clipboard/desktop/mobile/เปิดลิงก์, full regression, แก้จากผลจริงและอัปเดต memory; ไม่ deploy

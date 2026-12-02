@@ -1,5 +1,9 @@
 # Test report
 
+## Pending AI Help push — 2026-12-02
+
+npm run build PASS; pretest freshness PASS (22380 characters); npm test 366 PASS/1 FAIL จาก 367 (ยังไม่ตรวจรายละเอียด failure รอบนี้); AI Help tests ทั้ง 8 PASS; git diff --check PASS. ไม่ได้ทดสอบ browser/Apps Script จริง. Push BLOCKED: เขียน .git/index.lock และ FETCH_HEAD ไม่ได้; remote lookup ล้มเหลว getaddrinfo() thread failed to start. ไม่ commit/push/deploy.
+
 ## Navigation dropdown — 2026-12-02
 
 Local preview: เปิด/ปิดเพิ่มเติม เลือกครบ integrations/line-templates/connect-guide/api-guide แล้ว panel ปิด; ปุ่มเพิ่มเติม active เมื่ออยู่ในกลุ่มและล้างเมื่อกลับ transactions. ArrowDown โฟกัสลิงก์แรก; Escape ปิดและคืนโฟกัส; คลิกภายนอกปิด. ตรวจภาพที่ 375×812: ปุ่มเพิ่มเติมอยู่ขวา เมนูหลักเลื่อนได้ panel แสดงครบไม่ถูกตัด; console error 0. npm test: 358 PASS/1 FAIL จาก tests/dev-server.test.js (Preview request failed: EACCES จาก local HTTP ใน environment); ไม่ใช่การทดสอบ UI dropdown ล้มเหลว. npm run dev พบพอร์ต 5178 ถูกใช้อยู่ จึงใช้ preview เดิมซึ่งโหลด source ปัจจุบัน. NOT_RUN: Apps Script /dev และอุปกรณ์มือถือจริง. ไม่ push/deploy/แก้ข้อมูล.
