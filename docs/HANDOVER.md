@@ -2,7 +2,7 @@
 
 ## ISSUE-012 (LINE รายรับ from_account) — 2026-12-02
 
-ผู้ใช้แจ้ง LINE รายรับที่ระบุ "ออมสิน ... เข้ากรุงไทย" ตอบ "ประเภทนี้ไม่ใช้ from_account_id". แก้ใน ApiDraftService.gs + prompt AiService.gs; npm test 368/368. ผู้ใช้สั่ง commit + clasp push: ทำบน branch fix/line-income-from-account-v2 (ฐาน origin/main 94d2274) — local main เดิมล้าหลัง 30 commits จึงไม่ใช้ commit 8c8199d บน branch fix/line-income-from-account (ล้าสมัย ไม่ได้ push). รอผู้ใช้ส่งข้อความเดิมใน LINE ทดสอบซ้ำ; ไม่ deploy/ไม่แตะ DB_TARGET
+ผู้ใช้แจ้ง LINE รายรับที่ระบุ "ออมสิน ... เข้ากรุงไทย" ตอบ "ประเภทนี้ไม่ใช้ from_account_id". แก้ใน ApiDraftService.gs + prompt AiService.gs; npm test 368/368. ผู้ใช้สั่ง commit + clasp push: ทำบน branch fix/line-income-from-account-v2 (ฐาน origin/main 94d2274) — local main เดิมล้าหลัง 30 commits จึงไม่ใช้ commit 8c8199d บน branch fix/line-income-from-account (ล้าสมัย ไม่ได้ push). clasp push แล้ว pull แยก 44/44 ตรงกับ bf0a46f; ยังไม่ git push GitHub. รอผู้ใช้ส่งข้อความเดิมใน LINE ทดสอบซ้ำ; ไม่ deploy/ไม่แตะ DB_TARGET
 
 ## Push 095a897 (AI Help) — 2026-12-02
 
