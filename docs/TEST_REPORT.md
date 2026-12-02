@@ -1,5 +1,9 @@
 # Test report
 
+## ISSUE-012 user check / ISSUE-013 — 2026-12-02
+
+ผู้ใช้ส่งข้อความเดิมบน /dev: ร่างได้ รายรับ 159.00 เข้ากรุงไทย หมวด/เจ้าของครบ ไม่มีบัญชีต้นทาง → ISSUE-012 PASS (USER_REPORTED, ยังไม่กดยืนยันตามข้อมูลที่ได้รับ). พบบรรทัดข้อความต้นฉบับซ้ำ (ISSUE-013): test ใหม่ FAIL ก่อนแก้, npm test 369/369 หลังแก้. NOT_RUN: /dev สำหรับ ISSUE-013
+
 ## ISSUE-012 — 2026-12-02
 
 ก่อนแก้: test ใหม่ใน tests/ai-parser.test.js FAIL ด้วย "ประเภทนี้ไม่ใช้ from_account_id". หลังแก้: npm test 368/368 PASS. Backup Apps Script ก่อน push ตรงกับ origin/main 44/44 (ไม่มีงานอื่นถูกทับ). NOT_RUN: AI provider จริง / LINE จริงบน /dev (รอผู้ใช้)

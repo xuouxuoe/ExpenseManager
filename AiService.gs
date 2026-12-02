@@ -78,8 +78,8 @@ var AiParser = (function () {
       category: nullable('string', { description: 'category_id from the list with matching type' }),
       owner: nullable('string', { description: 'owner_id from the list' }),
       item_name: nullable('string', { description: 'Short item name in the user language' }),
-      description: nullable('string', {}),
-      note: nullable('string', {}),
+      description: nullable('string', { description: 'Extra details only (e.g. a reference number). Never copy the whole message or item_name; null if nothing extra' }),
+      note: nullable('string', { description: 'null unless the user explicitly gives a note (หมายเหตุ)' }),
       budget: nullable('string', { description: 'budget_id from the trip/project budget list only when the message names that budget or trip; otherwise null' }),
       message: nullable('string', { description: 'Short Thai message to the user when intent is OTHER or information is missing' })
     };
@@ -281,6 +281,24 @@ var AiParser = (function () {
     return Math.round(p * r * months) / 100;
   }
 
+  function squash(s) {
+    return String(s || '').toLowerCase().replace(/[\s.,;:!?'"()\-–—]+/g, '');
+  }
+
+  /**
+   * AI บางครั้งคัดลอกข้อความต้นฉบับทั้งประโยค (หรือชื่อรายการ) มาใส่ description/note
+   * ทำให้สรุปร่างแสดงซ้ำและถูกบันทึกลง Sheet → ตัดทิ้งเมื่อซ้ำกับข้อความผู้ใช้หรือ item_name (ISSUE-013)
+   */
+  function dropEcho(params, text) {
+    var src = squash(text);
+    var item = squash(params.item_name);
+    ['description', 'note'].forEach(function (k) {
+      if (params[k] === undefined) return;
+      var v = squash(params[k]);
+      if (!v || v === src || v === item) delete params[k];
+    });
+  }
+
   /** ผลจาก AI → { intent, params (สำหรับ draft.create), message } */
   function normalize(out, text) {
     var message = clean(out.message);
@@ -297,6 +315,7 @@ var AiParser = (function () {
         var interest = flatInterest(plan.principal_amount, out.interest_rate, out.interest_rate_period, plan.installment_count);
         if (interest !== '') plan.interest_amount = interest;
       }
+      dropEcho(plan, text);
       plan.source_text = text;
       return { intent: 'PLAN', params: plan, message: message };
     }
@@ -308,6 +327,7 @@ var AiParser = (function () {
       var v = clean(out[k]);
       if (v !== '') params[k] = v;
     });
+    dropEcho(params, text);
     params.source_text = text;
     return { intent: 'TRANSACTION', params: params, message: message };
   }

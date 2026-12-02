@@ -192,3 +192,20 @@ test('INCOME: AI ใส่ from_account (ธนาคารผู้จ่าย
   assert.equal(draft.data.transaction.amount, 159);
 });
 
+
+test('AI คัดลอกข้อความต้นฉบับ/ชื่อรายการมาใส่ description/note → ตัดทิ้ง ไม่แสดงซ้ำในร่าง (ISSUE-013)', () => {
+  const s = setup();
+  const text = 'รายรับ ข้าว และค่าหัก ณ ที่จ่าย ออมสิน 159 บาท เข้ากรุงไทย รหัส 3';
+  const norm = (extra) => plain(s.ctx.AiParser.normalize(parsed(s, extra), text)).params;
+  const echo = norm({ description: text + ' ', note: 'กาแฟ' });
+  assert.equal(echo.description, undefined);
+  assert.equal(echo.note, undefined);
+  assert.equal(echo.source_text, text);
+  const keep = norm({ description: 'อ้างอิง 123456', note: 'จ่ายแทนแม่' });
+  assert.equal(keep.description, 'อ้างอิง 123456');
+  assert.equal(keep.note, 'จ่ายแทนแม่');
+  const plan = plain(s.ctx.AiParser.normalize({ ...parsed(s), intent: 'PLAN', item_name: 'ทีวี', description: 'ผ่อนทีวี 10 เดือน' }, 'ผ่อนทีวี 10 เดือน')).params;
+  assert.equal(plan.description, undefined);
+  const schema = s.ctx.AiParser.outputSchema();
+  assert.match(schema.properties.description.description, /Never copy the whole message/);
+});

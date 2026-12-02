@@ -1,5 +1,14 @@
 # Issues
 
+## ISSUE-013 — สรุปร่าง LINE แสดงข้อความต้นฉบับซ้ำ
+
+- พบ: 2026-12-02 (ผู้ใช้ทดสอบ ISSUE-012 แล้วแจ้ง "มีการส่งข้อความซ้ำ"); Status: RESOLVED (local) — ยังไม่ clasp push
+- รายละเอียด: ร่างรายรับถูกต้อง (159 บาท เข้ากรุงไทย ไม่มีบัญชีต้นทาง) แต่บรรทัดท้ายการ์ดเป็นข้อความที่ผู้ใช้พิมพ์ทั้งประโยค
+- สาเหตุ: AI ใส่ข้อความต้นฉบับทั้งหมดใน description; summaryText แสดง description และถ้ายืนยันจะถูกบันทึกลง Transactions.description
+- แก้: AiParser.normalize ตัด description/note ที่ (หลังตัดช่องว่าง/เครื่องหมาย) ตรงกับข้อความผู้ใช้หรือ item_name ทั้งรายการและแผน; schema อธิบาย description/note ให้ AI ไม่คัดลอกข้อความ
+- ทดสอบ: tests/ai-parser.test.js (ก่อนแก้ FAIL, หลังแก้ PASS); npm test 369/369
+- ไฟล์: AiService.gs, tests/ai-parser.test.js
+
 ## ISSUE-012 — LINE รายรับถูกปฏิเสธ "ประเภทนี้ไม่ใช้ from_account_id"
 
 - พบ: 2026-12-02 (ผู้ใช้รายงาน: รายรับค่าข้าว/ค่าหัก ณ ที่จ่าย ระบุ "ออมสิน" ยอด 159 บาท เข้ากรุงไทย); Status: RESOLVED (local + push /dev) — รอผู้ใช้ทดสอบใน LINE

@@ -1,5 +1,9 @@
 # LINE enhancement changelog
 
+## 2026-12-02 — AI description echo (ISSUE-013)
+
+- ตัด description/note ที่ AI คัดลอกจากข้อความผู้ใช้/ชื่อรายการ; npm test 369/369; ยังไม่ clasp push
+
 ## 2026-12-02 — fix LINE INCOME from_account (ISSUE-012)
 
 - ร่างจากแชต/API ตัดบัญชีต้นทางของรายรับที่ AI ใส่มา (ธนาคารของผู้จ่าย) แทนการปฏิเสธ; prompt AI ระบุกฎ; npm test 368/368; clasp push (/dev) ตามคำสั่งผู้ใช้ และ pull แยก 44/44 ตรงกับ commit bf0a46f; ยังไม่ git push; ไม่ deploy
