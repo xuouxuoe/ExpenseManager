@@ -2,7 +2,7 @@
 
 ## ย้ายเมนูลูกหนี้ — 2026-12-02
 
-Status: DONE (local). ผู้ใช้สั่งย้ายเมนูลูกหนี้ไว้ข้างแผนชำระ: Index.html เมนูหลัก "ลูกหนี้" ถัดจาก "แผนชำระ" (เอาออกจาก "เพิ่มเติม"), AI-USER-GUIDE + build:help. npm test 380/380; preview desktop ลำดับเมนูถูกและ active ถูก, mobile ไม่มี horizontal scroll. ยังไม่ commit/push/clasp push
+Status: DONE (push ทั้งสอง: git 9aeca6b→75f666d; clasp ก่อน push ต่างเฉพาะ Index.html/AiHelpContent.html, หลัง push pull 46/46 เท่ากับ local; ไม่แตะ deployment). ผู้ใช้สั่งย้ายเมนูลูกหนี้ไว้ข้างแผนชำระ: Index.html เมนูหลัก "ลูกหนี้" ถัดจาก "แผนชำระ" (เอาออกจาก "เพิ่มเติม"), AI-USER-GUIDE + build:help. npm test 380/380; preview desktop ลำดับเมนูถูกและ active ถูก, mobile ไม่มี horizontal scroll
 
 ## clasp push receivables + งบทริป/งบแผน — 2026-12-02
 
