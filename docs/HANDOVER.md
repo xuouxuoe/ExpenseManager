@@ -1,5 +1,9 @@
 # Handover
 
+## Merge ISSUE-012/013 เข้า main — 2026-12-02
+
+ผู้ใช้สั่ง merge + git push: fetch แล้ว origin/main (94d2274) เป็น ancestor และ main ในเครื่องไม่มี commit แยก → fast-forward main 94d2274→b4ac569 (+commit นี้) แล้ว git push origin main โดยไม่ force. Apps Script /dev = 0150fcc (โค้ดเดียวกัน). branch fix/line-income-from-account-v2 ยังอยู่; fix/line-income-from-account (8c8199d, ฐานเก่า ไม่ได้ push) ยังไม่ลบ รออนุญาต
+
 ## ISSUE-013 — 2026-12-02
 
 ผู้ใช้ทดสอบ ISSUE-012 บน /dev ได้ร่างรายรับถูกต้อง แต่การ์ดมีข้อความต้นฉบับซ้ำ (AI ใส่ใน description). แก้ AiService.gs (dropEcho + schema); npm test 369/369; commit 0150fcc บน fix/line-income-from-account-v2; ผู้ใช้สั่ง clasp push: backup ก่อน push ตรง bf0a46f 44/44, หลัง push pull แยก 44/44 ตรง 0150fcc; ยังไม่ git push; ผู้ใช้ยืนยันใน LINE ว่า "ไม่ซ้ำแล้ว" (USER_REPORTED) — ISSUE-012/013 ปิด; ไม่ต้องถามซ้ำ

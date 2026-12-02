@@ -1,5 +1,9 @@
 # LINE enhancement changelog
 
+## Merge ISSUE-012/013 เข้า main — 2026-12-02
+
+ผู้ใช้สั่ง merge + git push: fetch แล้ว origin/main (94d2274) เป็น ancestor และ main ในเครื่องไม่มี commit แยก → fast-forward main 94d2274→b4ac569 (+commit นี้) แล้ว git push origin main โดยไม่ force. Apps Script /dev = 0150fcc (โค้ดเดียวกัน). branch fix/line-income-from-account-v2 ยังอยู่; fix/line-income-from-account (8c8199d, ฐานเก่า ไม่ได้ push) ยังไม่ลบ รออนุญาต
+
 ## 2026-12-02 — AI description echo (ISSUE-013)
 
 - ตัด description/note ที่ AI คัดลอกจากข้อความผู้ใช้/ชื่อรายการ; npm test 369/369; clasp push /dev แล้ว pull แยก 44/44 ตรงกับ 0150fcc
