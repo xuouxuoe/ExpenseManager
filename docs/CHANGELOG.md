@@ -2,7 +2,7 @@
 
 ## 2026-12-02 — AI description echo (ISSUE-013)
 
-- ตัด description/note ที่ AI คัดลอกจากข้อความผู้ใช้/ชื่อรายการ; npm test 369/369; ยังไม่ clasp push
+- ตัด description/note ที่ AI คัดลอกจากข้อความผู้ใช้/ชื่อรายการ; npm test 369/369; clasp push /dev แล้ว pull แยก 44/44 ตรงกับ 0150fcc
 
 ## 2026-12-02 — fix LINE INCOME from_account (ISSUE-012)
 

@@ -2,7 +2,7 @@
 
 ## ISSUE-013 — 2026-12-02
 
-ผู้ใช้ทดสอบ ISSUE-012 บน /dev ได้ร่างรายรับถูกต้อง แต่การ์ดมีข้อความต้นฉบับซ้ำ (AI ใส่ใน description). แก้ AiService.gs (dropEcho + schema); npm test 369/369; commit บน fix/line-income-from-account-v2; ยังไม่ clasp push / git push
+ผู้ใช้ทดสอบ ISSUE-012 บน /dev ได้ร่างรายรับถูกต้อง แต่การ์ดมีข้อความต้นฉบับซ้ำ (AI ใส่ใน description). แก้ AiService.gs (dropEcho + schema); npm test 369/369; commit 0150fcc บน fix/line-income-from-account-v2; ผู้ใช้สั่ง clasp push: backup ก่อน push ตรง bf0a46f 44/44, หลัง push pull แยก 44/44 ตรง 0150fcc; ยังไม่ git push; รอผู้ใช้ส่งข้อความเดิมใน LINE ทดสอบ
 
 ## ISSUE-012 (LINE รายรับ from_account) — 2026-12-02
 
