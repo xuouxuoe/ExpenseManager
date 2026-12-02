@@ -1,5 +1,14 @@
 # Issues
 
+## ISSUE-012 — LINE รายรับถูกปฏิเสธ "ประเภทนี้ไม่ใช้ from_account_id"
+
+- พบ: 2026-12-02 (ผู้ใช้รายงาน: รายรับค่าข้าว/ค่าหัก ณ ที่จ่าย ระบุ "ออมสิน" ยอด 159 บาท เข้ากรุงไทย); Status: RESOLVED (local + push /dev) — รอผู้ใช้ทดสอบใน LINE
+- สาเหตุ: AI ตีความธนาคารของผู้จ่าย (ออมสิน) เป็น from_account ของ INCOME; ApiDrafts.toTransactionInput ส่งต่อ → Transactions.validate ปฏิเสธ เพราะ INCOME ไม่ใช้บัญชีต้นทาง
+- แก้: ApiDrafts.toTransactionInput ตัด from_account เมื่อประเภท (หลังแปลง CASH_ADVANCE แล้ว) ไม่ใช้บัญชีต้นทาง (INCOME/REFUND); เพิ่มกฎใน prompt AI ว่า INCOME ต้อง from_account=null. ฝั่ง to ของรายจ่ายยังปฏิเสธตามเดิม (test ISSUE-011 ตั้งใจไว้ เพราะอาจเป็นการโอน). INCOME ที่ from เป็นบัตร/สินเชื่อยังแปลงเป็น CASH_ADVANCE
+- ผลข้างเคียง: Integration API draft.create ที่ส่ง INCOME + from_account บัญชีสินทรัพย์ จะไม่ถูกปฏิเสธอีก (ตัดทิ้งเหมือนหมวดของ ISSUE-011)
+- ทดสอบ: tests/ai-parser.test.js (ก่อนแก้ FAIL, หลังแก้ PASS); npm test 368/368
+- ไฟล์: ApiDraftService.gs, AiService.gs, tests/ai-parser.test.js
+
 ## ISSUE-011 — card payment via chat rejected ("ประเภทนี้ไม่ใช้ to_account_id")
 
 - พบ: 2026-11-30 (ผู้ใช้รายงาน: "จ่ายค่าบัตร TTB Cash ด้วยบัญชีรหัส 16 ยอด 3295 บาท หมวดจ่ายค่าบัตร"); Status: RESOLVED (ผู้ใช้ยืนยันใน LINE 2026-12-01 USER_REPORTED)

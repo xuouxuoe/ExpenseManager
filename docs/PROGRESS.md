@@ -1,5 +1,9 @@
 # Progress — authoritative current status
 
+## ISSUE-012 (LINE รายรับ from_account) — 2026-12-02
+
+ผู้ใช้แจ้ง LINE รายรับที่ระบุ "ออมสิน ... เข้ากรุงไทย" ตอบ "ประเภทนี้ไม่ใช้ from_account_id". แก้ใน ApiDraftService.gs + prompt AiService.gs; npm test 368/368. ผู้ใช้สั่ง commit + clasp push: ทำบน branch fix/line-income-from-account-v2 (ฐาน origin/main 94d2274) — local main เดิมล้าหลัง 30 commits จึงไม่ใช้ commit 8c8199d บน branch fix/line-income-from-account (ล้าสมัย ไม่ได้ push). รอผู้ใช้ส่งข้อความเดิมใน LINE ทดสอบซ้ำ; ไม่ deploy/ไม่แตะ DB_TARGET
+
 ## Push 095a897 (AI Help) — 2026-12-02
 
 Status: DONE (push). ผู้ใช้สั่ง push งานค้างทั้ง GitHub + Apps Script; รายการ "Push pending changes — BLOCKED" ด้านล่างถูกแทนที่แล้ว. commit 095a897 (AI Help ทั้งชุด); git push main f0ddfe6→095a897 SHA ตรง; clasp push + pull แยก 44/44 ตรงกับ commit. ไม่แตะ deployment/DB_TARGET. AI Help: browser smoke ผ่าน (เปิด modal, คัดลอกสำเร็จ, ไม่มี console error/id ซ้ำ) แต่ยังไม่ได้ทดสอบบน /dev และยังไม่มีผลผู้ใช้

@@ -107,6 +107,7 @@ var AiParser = (function () {
       'Today is ' + today + ' (Asia/Bangkok). Convert Buddhist years (พ.ศ.) to Gregorian by subtracting 543. Resolve relative dates such as "เมื่อวาน" from today.',
       'transaction_type: EXPENSE = paid from cash/bank/e-wallet; CREDIT_PURCHASE = paid with a credit card or cash card (from_account is that card);',
       'INCOME = money received into to_account; TRANSFER = move money between own asset accounts (from_account and to_account).',
+      'For INCOME from_account must be null: a payer or the payer bank (e.g. "ออมสิน" in "ค่าข้าว ออมสิน 159 บาท เข้ากรุงไทย") belongs in item_name/description, not from_account.',
       'CREDIT_PAYMENT = paying a credit card, cash card or loan bill ("จ่ายค่าบัตร", "ชำระบัตร", "จ่ายหนี้") from cash/bank/e-wallet: from_account = the asset account paid from, to_account = the card/loan (type CREDIT_CARD, CASH_CARD or LOAN). It is NOT an expense: category null even if the user names one.',
       'CASH_ADVANCE = withdrawing cash from a credit card / cash card or receiving a loan ("กดเงินจากบัตร", "เบิกเงินสด", "รับเงินกู้"): from_account = the card/loan, to_account = the asset account that receives the money. It is NOT income: category null.',
       'INTEREST / FEE = interest or fees actually charged ("ดอกเบี้ยบัตร", "ค่าธรรมเนียม"): from_account = the card/loan (or bank) that was charged; category = closest EXPENSE category. These ARE expenses.',

@@ -171,3 +171,24 @@ test('คำตอบถูกตัดเพราะเกินเพดา�
   ok.respond(() => ({ code: 200, body: { choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(parsed(ok)) } }] } }));
   assert.equal(ok.post({ action: 'ai.parse', params: { text: TEXT } }).ok, true);
 });
+
+test('INCOME: AI ใส่ from_account (ธนาคารผู้จ่ายเช่น ออมสิน) มาด้วย → ร่างใช้เฉพาะบัญชีปลายทาง (ISSUE-012)', () => {
+  const s = setup();
+  const mk = (type, input) => plain(s.ctx.MasterData.create(type, input, { idempotencyKey: key(), actor: { actorId: 'owner@example.com' } }));
+  const gsb = mk('account', { account_name: 'ออมสิน', account_type: 'BANK' });
+  const ktb = mk('account', { account_name: 'กรุงไทย', account_type: 'BANK' });
+  const other = mk('category', { category_name: 'รายได้อื่น', category_type: 'INCOME' });
+  const text = 'รายรับ ข้าว และค่าหัก ณ ที่จ่าย ออมสิน 159 บาท เข้ากรุงไทย รหัส 3';
+  s.respond(() => openAiReply(parsed(s, { transaction_type: 'INCOME', amount: 159, from_account: gsb.account_id, to_account: ktb.account_id,
+    category: other.category_id, item_name: 'ค่าข้าวและค่าหัก ณ ที่จ่าย ออมสิน' })));
+  const res = s.post({ action: 'ai.parse', params: { text } });
+  assert.equal(res.ok, true, JSON.stringify(res));
+  assert.match(s.requests[0].body.messages[0].content, /For INCOME from_account must be null/);
+  const draft = s.post({ action: 'draft.create', request_id: key(), params: res.data.params });
+  assert.equal(draft.ok, true, JSON.stringify(draft));
+  assert.equal(draft.data.transaction.transaction_type, 'INCOME');
+  assert.equal(draft.data.transaction.from_account_id, '');
+  assert.equal(draft.data.transaction.to_account_name, 'กรุงไทย');
+  assert.equal(draft.data.transaction.amount, 159);
+});
+

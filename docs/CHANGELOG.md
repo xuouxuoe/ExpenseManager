@@ -1,5 +1,9 @@
 # LINE enhancement changelog
 
+## 2026-12-02 — fix LINE INCOME from_account (ISSUE-012)
+
+- ร่างจากแชต/API ตัดบัญชีต้นทางของรายรับที่ AI ใส่มา (ธนาคารของผู้จ่าย) แทนการปฏิเสธ; prompt AI ระบุกฎ; npm test 368/368; push GitHub branch + Apps Script (/dev) ตามคำสั่งผู้ใช้ ไม่ deploy
+
 ## 2026-12-02 — AI Help / pending push verification
 
 - เตรียมเมนูสอบถาม AI และ public guide แบบคัดลอกทั้งฉบับ, generated runtime HTML และ tests; build/freshness ผ่าน, regression 366/367. Browser acceptance ยังรอ. ผู้ใช้อนุญาต push แล้ว แต่ติดสิทธิ์ Git metadata และ remote connectivity; ยังไม่ commit/push/deploy.

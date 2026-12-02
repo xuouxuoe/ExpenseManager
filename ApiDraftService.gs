@@ -139,6 +139,10 @@ var ApiDrafts = (function () {
       if (side === 'to' && !to) to = client.default_account_id;
     }
     var rule = Transactions.RULES[type];
+    // รายรับที่ AI ใส่ธนาคารของผู้จ่ายเป็น from_account (บัญชีสินทรัพย์): ไม่ส่งต่อ แทนที่จะปฏิเสธทั้งรายการ
+    // ทำหลังแปลง CASH_ADVANCE ด้านบนแล้ว; ผู้ใช้ยังเห็นบัญชีในร่างและต้องกดยืนยัน (ISSUE-012)
+    // ฝั่ง to ของรายจ่ายยังปฏิเสธเหมือนเดิม เพราะอาจเป็นการโอนที่ถูกจัดประเภทผิด
+    if (rule.from === null) from = '';
     // ประเภทที่ไม่ใช้หมวด (โอน/ชำระค่าบัตร/เบิกเงินสด): ไม่ส่งหมวดต่อ แทนที่จะปฏิเสธทั้งรายการ
     var wantCategory = rule.category || '';
     var categories = wantCategory ? m.categories.filter(function (c) { return c.category_type === wantCategory; }) : [];

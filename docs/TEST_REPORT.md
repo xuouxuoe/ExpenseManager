@@ -1,5 +1,9 @@
 # Test report
 
+## ISSUE-012 — 2026-12-02
+
+ก่อนแก้: test ใหม่ใน tests/ai-parser.test.js FAIL ด้วย "ประเภทนี้ไม่ใช้ from_account_id". หลังแก้: npm test 368/368 PASS. Backup Apps Script ก่อน push ตรงกับ origin/main 44/44 (ไม่มีงานอื่นถูกทับ). NOT_RUN: AI provider จริง / LINE จริงบน /dev (รอผู้ใช้)
+
 ## Push 095a897 (AI Help) — 2026-12-02
 
 npm test 367/367 บน worktree แยกของ commit 095a897 (EACCES รอบก่อนเป็นข้อจำกัด sandbox ของ session นั้น). Preview: เมนูเพิ่มเติม → สอบถาม AI เปิด dialog, กดคัดลอก → "คัดลอกสำเร็จแล้ว", console error 0, ไม่มี id ซ้ำ. Backup remote ต่างเฉพาะ Code/Index/Scripts + AiHelp/AiHelpContent ใหม่; หลัง push pull แยก 44/44 = commit. NOT_RUN: /dev จริง, เปิดลิงก์ ChatGPT/Gemini/Claude
