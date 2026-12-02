@@ -1,5 +1,9 @@
 # Test report
 
+## clasp push verification — 2026-12-02
+
+ก่อน push: remote 44 ไฟล์ ต่างเฉพาะไฟล์ที่แก้ใน 753eb64/d0db888. หลัง push: isolated clasp pull 46/46 เท่ากับ local (normalize CRLF). npm test 380/380 จาก commit d0db888. ยังไม่ได้ทดสอบการใช้งานบน /dev
+
 ## Receivables R1–R3 — 2026-12-02
 
 - `node --test tests/receivables.test.js` 11/11 PASS: ให้ยืม/รับคืนบางส่วน/ครบ/เกินยอด, ให้ยืมเพิ่ม, ดอกเบี้ยรับ, ตัดหนี้สูญ (ต้องมี note/หมวดรายจ่าย), overdue/aging/by_debtor, กลับรายการ (กลับ LEND ที่ติดลบถูกปฏิเสธ, CANCELLED), ฟอร์มทั่วไปบันทึก/แก้ไขไม่ได้, ไม่ทิ้งแถวเมื่อ validation ล้ม, idempotency + key เดิม payload ต่าง, ล้มเหลวกลางทางแล้ว retry, เปลี่ยนชื่อผู้ยืม refresh projection, Dashboard แยกจากสินทรัพย์
