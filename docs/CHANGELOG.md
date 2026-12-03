@@ -1,4 +1,8 @@
-# LINE enhancement changelog
+#
+## GitHub push รายการค้าง — 2026-12-03
+
+ตรวจ regression npm test 385/385 PASS; git diff --check ผ่าน. Push b8cba06 + 98759a1 ขึ้น origin/main แล้วและ remote SHA ตรง local. Apps Script ส่งแล้วตามบันทึกเดิม ไม่ส่งซ้ำ; LINE จริงยัง NOT_RUN ในรอบนี้. หลักฐาน local: exports/push-pending-20261203-tests.txt (ignored).
+ LINE enhancement changelog
 
 ## 2026-12-03 — ISSUE-014 หมวดเงินเดือน
 

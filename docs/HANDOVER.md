@@ -1,4 +1,8 @@
-# Handover
+#
+## Push รายการค้าง — 2026-12-03
+
+Status: DONE (GitHub push). ผู้ใช้สั่ง push รายการค้าง; git push origin main aeba3f6→98759a1 สำเร็จ ตรวจ remote SHA ตรง local. npm test 385/385 PASS; git diff --check ผ่าน. Apps Script ส่ง b8cba06 แล้วตามบันทึก 46/46 จึงไม่ส่งซ้ำ; ไม่ deploy/แก้ DB/config. ISSUE-014 ยังคง TESTING รอผล LINE จริง. รวม commit บันทึกรอบนี้ในการ push ถัดท้าย.
+ Handover
 
 ## ISSUE-014 (หมวดเงินเดือน) — 2026-12-03
 
