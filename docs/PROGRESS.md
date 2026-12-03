@@ -57,7 +57,7 @@ Updated: 2026-12-02T11:00:00+07:00
 - Current Phase: 6
 - Current Task: P6-T2 (external acceptance)
 - Task Status: TESTING
-- ISSUE-014 หมวดเงินเดือน 2026-12-03: TESTING local (npm test 385/385); ยังไม่ commit/push/LINE จริง
+- ISSUE-014 หมวดเงินเดือน 2026-12-03: TESTING; commit b8cba06 + clasp push (pull แยก 46/46 ตรง); ยังไม่ git push; รอผู้ใช้ทดสอบ LINE
 - Reserved breakdown (บัญชี × แผน) 2026-12-02: DONE; push c3907a3 GitHub + Apps Script HEAD (HEAD มี Index/Scripts/Styles.html ที่ยังไม่ commit ติดไป ผู้ใช้ให้คงไว้); รอผู้ใช้ยืนยัน
 - แม่แบบรอชำระ (ONE_TIME) ใน LINE จริง: ผู้ใช้แจ้งใช้งานได้ 2026-11-30 (USER_REPORTED); แม่แบบแผนผ่อนยังไม่มีรายงาน
 - ISSUE-010 CLOSED 2026-11-30: ผู้ใช้ปิดบัญชีรหัส 9 ที่ชื่อซ้ำ แล้ว `บัญชี: KTC Visa` ใช้ได้ (USER_REPORTED)

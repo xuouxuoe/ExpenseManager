@@ -20,7 +20,7 @@
 
 ## ISSUE-014 — 2026-12-03
 
-test ใหม่ใน tests/ai-parser.test.js FAIL ก่อนแก้ (pass 10/fail 1), หลังแก้ 11/11; npm test 385/385 PASS. NOT_RUN: AI provider จริง / LINE จริงบน /dev
+test ใหม่ใน tests/ai-parser.test.js FAIL ก่อนแก้ (pass 10/fail 1), หลังแก้ 11/11; npm test 385/385 PASS. clasp push b8cba06: backup ก่อน push ตรง aeba3f6 46/46, pull แยกหลัง push 46/46 ตรง commit. NOT_RUN: AI provider จริง / LINE จริงบน /dev
 
 ## ISSUE-012 user check / ISSUE-013 — 2026-12-02
 

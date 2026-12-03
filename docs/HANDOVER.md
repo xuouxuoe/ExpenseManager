@@ -2,7 +2,7 @@
 
 ## ISSUE-014 (หมวดเงินเดือน) — 2026-12-03
 
-TESTING (local). แก้ AiService.gs (dropUnmentionedSalary + prompt); npm test 385/385. ยังไม่ commit/push/clasp push; ยังไม่ทดสอบ AI provider จริงใน LINE. ข้อจำกัด: ถ้าหมวดรายรับไม่มีหมวดทั่วไปชื่อ อื่น/ทั่วไป/เบ็ดเตล็ด (หรือมีมากกว่า 1) ร่างจะถามหมวดแทนการเดา
+TESTING. แก้ AiService.gs (dropUnmentionedSalary + prompt); npm test 385/385; commit b8cba06. ผู้ใช้สั่ง commit + clasp push: backup Apps Script ก่อน push ตรง aeba3f6 46/46; หลัง push pull แยก 46/46 ตรง b8cba06. ยังไม่ git push GitHub; ไม่สร้าง/อัปเดต deployment; ยังไม่ทดสอบ LINE จริง (รอผู้ใช้). ข้อจำกัด: ถ้าหมวดรายรับไม่มีหมวดทั่วไปชื่อ อื่น/ทั่วไป/เบ็ดเตล็ด (หรือมีมากกว่า 1) ร่างจะถามหมวดแทนการเดา
 
 ## clasp push receivables + งบทริป/งบแผน — 2026-12-02
 

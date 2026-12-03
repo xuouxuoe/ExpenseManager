@@ -6,7 +6,8 @@
 - งานเสร็จ: AiService.gs เพิ่ม dropUnmentionedSalary + กฎใน prompt; คู่มือ AI + build:help
 - ไฟล์: AiService.gs, tests/ai-parser.test.js, docs/AI-USER-GUIDE.md, AiHelpContent.html (generated), docs/ISSUES/PROGRESS/HANDOVER/CHANGELOG/TEST_REPORT
 - ผลทดสอบ: test ใหม่ FAIL ก่อนแก้, npm test 385/385 หลังแก้
-- คงเหลือ: commit/push/clasp push (รออนุญาต), ทดสอบ LINE จริงบน /dev
+- clasp push b8cba06 แล้ว (pull แยก 46/46 ตรง)
+- คงเหลือ: git push (รออนุญาต), ผู้ใช้ทดสอบ LINE จริงบน /dev
 
 ## 2026-12-02 — แผนรับคืนลูกหนี้รายงวด (R5)
 
