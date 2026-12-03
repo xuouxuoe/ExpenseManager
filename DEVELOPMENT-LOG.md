@@ -1,5 +1,13 @@
 # Development log
 
+## 2026-12-03 — ISSUE-014 หมวดเงินเดือน (LINE/AI)
+
+- Status: TESTING (local)
+- งานเสร็จ: AiService.gs เพิ่ม dropUnmentionedSalary + กฎใน prompt; คู่มือ AI + build:help
+- ไฟล์: AiService.gs, tests/ai-parser.test.js, docs/AI-USER-GUIDE.md, AiHelpContent.html (generated), docs/ISSUES/PROGRESS/HANDOVER/CHANGELOG/TEST_REPORT
+- ผลทดสอบ: test ใหม่ FAIL ก่อนแก้, npm test 385/385 หลังแก้
+- คงเหลือ: commit/push/clasp push (รออนุญาต), ทดสอบ LINE จริงบน /dev
+
 ## 2026-12-02 — แผนรับคืนลูกหนี้รายงวด (R5)
 
 - Status: TESTING (local)

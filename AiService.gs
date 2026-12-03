@@ -112,7 +112,7 @@ var AiParser = (function () {
       'CASH_ADVANCE = withdrawing cash from a credit card / cash card or receiving a loan ("กดเงินจากบัตร", "เบิกเงินสด", "รับเงินกู้"): from_account = the card/loan, to_account = the asset account that receives the money. It is NOT income: category null.',
       'INTEREST / FEE = interest or fees actually charged ("ดอกเบี้ยบัตร", "ค่าธรรมเนียม"): from_account = the card/loan (or bank) that was charged; category = closest EXPENSE category. These ARE expenses.',
       'Use ONLY ids from the lists below for from_account, to_account, category and owner. If unsure about from_account, to_account or owner, use null — the app applies the user defaults.',
-      'category is REQUIRED for INCOME, EXPENSE and CREDIT_PURCHASE (there is no default): always choose the closest category of the matching type — INCOME categories for INCOME, EXPENSE categories for EXPENSE and CREDIT_PURCHASE. If nothing fits, use a general one such as "อื่นๆ"/"ทั่วไป" when listed. Never null for these types; INTEREST and FEE also need an EXPENSE category; null only for TRANSFER, CREDIT_PAYMENT and CASH_ADVANCE.',
+      'category is REQUIRED for INCOME, EXPENSE and CREDIT_PURCHASE (there is no default): always choose the closest category of the matching type — INCOME categories for INCOME, EXPENSE categories for EXPENSE and CREDIT_PURCHASE. If nothing fits, use a general one such as "อื่นๆ"/"ทั่วไป" when listed. Use a salary category ("เงินเดือน") ONLY when the message explicitly says เงินเดือน/salary; any other income (ค่าข้าว, เงินคืน, ขายของ, โบนัส, ดอกเบี้ย, เงินโอนจากคนอื่น) must use another INCOME category — the closest one, else the general one. Never null for these types; INTEREST and FEE also need an EXPENSE category; null only for TRANSFER, CREDIT_PAYMENT and CASH_ADVANCE.',
       'amount must be a positive number (e.g. "1.2k" = 1200, "65 บาท" = 65). item_name is a short name of what was bought or received.',
       'If the message is not a transaction (a question, greeting, or missing amount) set intent OTHER and explain briefly in Thai in message.',
       'budget: set a budget_id from Trip budgets ONLY when the message mentions that budget or trip by name (e.g. "งบญี่ปุ่น", "ทริปเชียงใหม่"); never guess from the date alone.',
@@ -348,6 +348,23 @@ var AiParser = (function () {
     return result;
   }
 
+  var SALARY_RE = /เงินเดือน|salary/i;
+
+  /**
+   * AI มักเลือกหมวด "เงินเดือน" ให้รายรับทุกแบบ (เช่น ค่าข้าว เงินคืน ขายของ) → ถ้าข้อความผู้ใช้/ชื่อรายการ
+   * ไม่ได้ระบุว่าเป็นเงินเดือน ให้ล้างหมวดนั้น แล้ว fillGeneralCategory เลือกหมวดทั่วไปแทน (ISSUE-014)
+   */
+  function dropUnmentionedSalary(result, masters, text) {
+    var p = result.params;
+    if (!p || !p.category) return result;
+    var id = String(p.category);
+    var cat = masters.categories.filter(function (c) { return String(c.category_id) === id || c.category_name === id; })[0];
+    if (!cat || !SALARY_RE.test(cat.category_name)) return result;
+    if (SALARY_RE.test([text, p.item_name, p.description, p.note].join(' '))) return result;
+    delete p.category;
+    return result;
+  }
+
   /** แปลงข้อความเป็น params ของ draft.create (ไม่เขียนข้อมูล) */
   function parse(text, client, profileId) {
     var src = Validation.requireText(text, 'text', { required: true, max: MAX_TEXT, multiline: true });
@@ -355,7 +372,7 @@ var AiParser = (function () {
     var system = systemPrompt(masters, Util.todayIso());
     var cfg = AiProfiles.reserve(profileId);
     var out = callProvider(cfg, system, src);
-    var result = fillGeneralCategory(normalize(out, src), masters);
+    var result = fillGeneralCategory(dropUnmentionedSalary(normalize(out, src), masters, src), masters);
     result.provider = cfg.provider;
     if (cfg.profile_id) { result.profile_id = cfg.profile_id; result.profile_name = cfg.profile_name; }
     return result;
@@ -377,7 +394,7 @@ var AiParser = (function () {
     var system = systemPrompt(masters, Util.todayIso(), SLIP_RULES);
     var cfg = AiProfiles.reserve();
     var out = callProvider(cfg, system, 'Read this slip image and return the JSON.', { mime: mime, data: img.data });
-    var result = fillGeneralCategory(normalize(out, '(รูปสลิป)'), masters);
+    var result = fillGeneralCategory(dropUnmentionedSalary(normalize(out, '(รูปสลิป)'), masters, ''), masters);
     result.provider = cfg.provider;
     if (cfg.profile_id) { result.profile_id = cfg.profile_id; result.profile_name = cfg.profile_name; }
     return result;

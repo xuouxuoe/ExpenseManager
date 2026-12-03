@@ -209,3 +209,28 @@ test('AI คัดลอกข้อความต้นฉบับ/ชื่�
   const schema = s.ctx.AiParser.outputSchema();
   assert.match(schema.properties.description.description, /Never copy the whole message/);
 });
+
+test('INCOME ที่ไม่ใช่เงินเดือน: AI เลือกหมวด "เงินเดือน" → เปลี่ยนเป็นหมวดทั่วไป; ข้อความระบุเงินเดือนยังใช้หมวดเงินเดือน (ISSUE-014)', () => {
+  const s = setup();
+  const mk = (type, input) => plain(s.ctx.MasterData.create(type, input, { idempotencyKey: key(), actor: { actorId: 'owner@example.com' } }));
+  const salary = mk('category', { category_name: 'เงินเดือน', category_type: 'INCOME' });
+  const other = mk('category', { category_name: 'รายได้อื่นๆ', category_type: 'INCOME' });
+  const income = (text, item) => {
+    s.respond(() => openAiReply(parsed(s, { transaction_type: 'INCOME', amount: 159, from_account: null, to_account: s.kbank.account_id,
+      category: salary.category_id, item_name: item })));
+    const res = s.post({ action: 'ai.parse', params: { text } });
+    assert.equal(res.ok, true, JSON.stringify(res));
+    return res.data.params;
+  };
+  assert.equal(income('ค่าข้าว 159 บาท เข้า kbank', 'ค่าข้าว').category, other.category_id);
+  assert.equal(income('เงินเดือนเข้า 30000', 'เงินเดือน').category, salary.category_id);
+  assert.equal(income('รับเงิน 30000 เข้า kbank', 'เงินเดือน พ.ย.').category, salary.category_id, 'ชื่อรายการระบุเงินเดือน');
+  assert.match(s.requests[0].body.messages[0].content, /salary category \("เงินเดือน"\) ONLY/);
+  // ไม่มีหมวดทั่วไปที่ระบุได้ชัด → ไม่เดาหมวดเงินเดือน ให้ร่างถามหมวดแทน
+  const t = setup();
+  const mk2 = (type, input) => plain(t.ctx.MasterData.create(type, input, { idempotencyKey: key(), actor: { actorId: 'owner@example.com' } }));
+  const sal2 = mk2('category', { category_name: 'เงินเดือน', category_type: 'INCOME' });
+  t.respond(() => openAiReply(parsed(t, { transaction_type: 'INCOME', amount: 50, from_account: null, to_account: t.kbank.account_id, category: sal2.category_id, item_name: 'ขายของ' })));
+  const res = t.post({ action: 'ai.parse', params: { text: 'ขายของ 50' } });
+  assert.equal(res.data.params.category, undefined);
+});
